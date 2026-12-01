@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration Path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --ink:#111111; --ink2:#555555; --ink3:#8a8a8a; --line:#d9d9d9; --faint:#efefef;
+  --ctl:#1f5fd1; --ctl2:#6f9be8; --ctlbg:#eef3fc; --late:#c23b22; --warn:#b26a00; --good:#1b7f4b;
+  --actual:#1b7f4b; --forecast:#111111; --base:#9a9a9a; --bar:#cfcfcf; --ot:#d9542b; --shade:#f1f1f1;
+  --mkReq:#7b4fd6; --mkRecv:#0f8a8a; --mkRev:#5b5b5b;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1d1f21;
+  --ctl:#7fb0ff; --ctl2:#4f7fcf; --ctlbg:#1a2436; --late:#ff7a5c; --warn:#f0a43a; --good:#4cc38a;
+  --actual:#4cc38a; --forecast:#ececec; --base:#7a7a7a; --bar:#4a4d52; --ot:#ff7a50; --shade:#1b1c1e; --mkReq:#b79cff; --mkRecv:#45c6c6; --mkRev:#c8c8c8; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1d1f21;
+  --ctl:#7fb0ff; --ctl2:#4f7fcf; --ctlbg:#1a2436; --late:#ff7a5c; --warn:#f0a43a; --good:#4cc38a;
+  --actual:#4cc38a; --forecast:#ececec; --base:#7a7a7a; --bar:#4a4d52; --ot:#ff7a50; --shade:#1b1c1e; --mkReq:#b79cff; --mkRecv:#45c6c6; --mkRev:#c8c8c8; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Lato,system-ui,-apple-system,Segoe UI,sans-serif;font-size:17px}
+button,input{font:inherit;color:inherit}
+.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+.btn{background:transparent;border:2px solid var(--ctl);color:var(--ctl);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;white-space:nowrap;min-height:44px}
+.btn:hover{background:var(--ctlbg)} .btn.sm{padding:4px 10px;min-height:34px;font-size:15px;border-width:1.5px} .btn.icon{padding:6px 10px}
+input[type=search]{background:transparent;border:1.5px solid var(--ctl2);border-radius:8px;padding:6px 10px;min-height:40px;min-width:min(100%,22em)}
+input:focus,.btn:focus-visible{outline:3px solid var(--ctl);outline-offset:1px}
+header{display:flex;align-items:center;gap:14px;padding:12px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.word{font-size:30px;letter-spacing:.2px;margin-right:6px;position:relative}
+.word svg{position:absolute;left:0;bottom:-6px;width:100%;height:8px;overflow:visible}
+.word path{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-dasharray:200;stroke-dashoffset:200;animation:draw 1.4s ease forwards .2s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.plan{color:var(--ink2);font-size:15px} header .plan{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rev{font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:2px solid var(--ink)}
+.kpi{border:2px solid var(--ink);border-radius:12px;padding:8px 14px;min-width:0}
+.kpi .l{font-size:14px;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:30px;font-weight:700;line-height:1.15}
+.kpi .d{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view{padding:16px max(20px,env(safe-area-inset-right,0px)) 60px max(20px,env(safe-area-inset-left,0px))}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tablewrap{overflow:auto;border:2px solid var(--ink);border-radius:12px;max-height:70vh}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:2px solid var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink3)} .nw{white-space:nowrap}
+.sub{font-size:13px;color:var(--ink2);font-weight:400;max-width:16em;white-space:normal}
+.pill{display:inline-block;border:1.5px solid var(--ctl);color:var(--ctl);border-radius:999px;padding:0 9px;font-size:14px;margin:2px 0;font-weight:700}
+.empty{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--ink2)}
+.late{color:var(--late);font-weight:700} .warnt{color:var(--warn)} .goodt{color:var(--good);font-weight:700}
+.help{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--faint);line-height:1.45;margin-bottom:14px}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:2px 0} details summary{cursor:pointer}
+#start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;text-align:center}
+#start .word{font-size:64px}
+#drop{border:2px dashed var(--ctl);border-radius:16px;padding:30px 36px;max-width:640px;width:100%;color:var(--ink2)} #drop.over{background:var(--ctlbg)}
+ol.steps{text-align:left;margin:6px auto 14px;padding-left:22px;line-height:1.5;max-width:520px}
+#app{display:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;z-index:200;display:none;max-width:90vw}
+.err{color:var(--late);font-weight:700} .note{font-size:14px;color:var(--ink2)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .kpi:last-child{grid-column:1 / -1} header,.kpis,.view{padding-left:16px;padding-right:16px}}
+@media (max-width:700px){html,body{font-size:16px} .word{font-size:24px} #start .word{font-size:44px} header{gap:8px} #planName{flex-basis:100%;order:3;font-size:13px} .kpi .v{font-size:22px} .kpi .l{font-size:12px} .kpi .d{font-size:13px;white-space:normal} #drop{padding:22px 16px}}
+</style>
+</head>
+<body>
+<div id="start">
+  <div class="word serif">Integration Path<svg viewBox="0 0 200 8" preserveAspectRatio="none"><path d="M2 5 C 50 1, 120 8, 198 3"/></svg></div>
+  <div class="plan">Higher assemblies for each interface · <span id="rev0"></span></div>
+  <div id="drop">
+    <ol class="steps">
+      <li>Download the template.</li>
+      <li>Fill in <b>Systems</b> (SWBS and name) and <b>Higher Assemblies</b> (each rack or console and its involved SWBS, comma separated or one per row).</li>
+      <li>On <b>Interfaces</b>, fill in System A and System B. Leave column 3 empty.</li>
+      <li>Open the filled workbook here. Column 3 gets every higher assembly that involves either system, sorted and comma separated. Row order never changes.</li>
+      <li>Download the completed workbook.</li>
+    </ol>
+    <button class="btn" id="tpl">Download the template</button> <button class="btn" id="pick">Open filled workbook</button>
+    <p class="note" style="margin-bottom:0">Or drag the file onto this box. It is read here in your browser and never uploaded.</p>
+    <p id="startErr" class="err"></p>
+  </div>
+  <input type="file" id="file" accept=".xlsx" hidden>
+</div>
+
+<div id="app">
+<header>
+  <div class="word serif">Integration Path<svg viewBox="0 0 200 8" preserveAspectRatio="none"><path d="M2 5 C 50 1, 120 8, 198 3"/></svg></div>
+  <span class="rev" id="rev"></span><div class="plan" id="planName"></div>
+  <button class="btn sm" id="tpl2">Template</button>
+  <button class="btn" id="load">Open…</button>
+  <button class="btn" id="dl">Download completed workbook</button>
+  <button class="btn icon" id="theme" title="Day / night">☀︎ / ☾</button>
+</header>
+<div class="kpis" id="kpis"></div>
+<div class="view">
+  <div class="help" id="warn"></div>
+  <div class="toolbar"><input type="search" id="q" placeholder="Filter by SWBS, name or higher assembly" aria-label="Filter"><span class="note" id="count"></span></div>
+  <div class="tablewrap"><table><thead><tr><th class="num">Row</th><th>System A</th><th>System B</th><th>Higher Assemblies</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+async function unzip(buf){
+  const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('This is not an .xlsx file.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const td=new TextDecoder();
+  for(let i=0;i<n;i++){
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+    const name=td.decode(new Uint8Array(buf,p+46,nl));const lnl=dv.getUint16(lho+26,true),lxl=dv.getUint16(lho+28,true);
+    files[name]={method,data:new Uint8Array(buf,lho+30+lnl+lxl,csize)};p+=46+nl+xl+cl;
+  }
+  return files;
+}
+async function inflate(f){if(f.method===0)return f.data;const s=new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function readXlsx(buf){
+  const z=await unzip(buf);const td=new TextDecoder();const dp=new DOMParser();
+  const get=async n=>{const k=Object.keys(z).find(x=>x.toLowerCase()===n.toLowerCase());return k?dp.parseFromString(td.decode(await inflate(z[k])),'application/xml'):null};
+  const wb=await get('xl/workbook.xml');if(!wb)throw new Error('This is not an Excel workbook.');
+  const rels=await get('xl/_rels/workbook.xml.rels');const rmap={};
+  for(const r of rels.getElementsByTagName('Relationship'))rmap[r.getAttribute('Id')]=r.getAttribute('Target');
+  const ssx=await get('xl/sharedStrings.xml');const ss=[];
+  if(ssx)for(const si of ssx.getElementsByTagName('si')){let t='';for(const x of si.getElementsByTagName('t'))t+=x.textContent;ss.push(t)}
+  const out={};
+  for(const sh of wb.getElementsByTagName('sheet')){
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    let tgt=rmap[rid];if(!tgt)continue;tgt=tgt.replace(/^\//,'');if(!tgt.startsWith('xl/'))tgt='xl/'+tgt;
+    const doc=await get(tgt);if(!doc)continue;const grid=[];
+    for(const row of doc.getElementsByTagName('row')){
+      const ri=+row.getAttribute('r')-1;const arr=[];
+      for(const c of row.getElementsByTagName('c')){
+        const ref=c.getAttribute('r')||'';const L=ref.replace(/\d+/g,'');let ci=0;for(const ch of L)ci=ci*26+ch.charCodeAt(0)-64;ci--;
+        const t=c.getAttribute('t');const v=c.getElementsByTagName('v')[0];let val=null;
+        if(t==='s')val=v?ss[+v.textContent]:null;
+        else if(t==='inlineStr'){let s='';for(const x of c.getElementsByTagName('t'))s+=x.textContent;val=s}
+        else if(t==='str'||t==='e')val=v?v.textContent:null;
+        else if(t==='b')val=v?v.textContent==='1':null;
+        else val=v&&v.textContent!==''?Number(v.textContent):null;
+        if(ci>=0)arr[ci]=val;
+      }
+      grid[ri]=arr;
+    }
+    out[sh.getAttribute('name')]=grid;
+  }
+  return out;
+}
+
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){ // [{name,data:Uint8Array}] stored
+  const te=new TextEncoder();const parts=[];const cen=[];let off=0;
+  for(const f of files){const nm=te.encode(f.name);const crc=crc32(f.data);const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,f.data.length,true);lh.setUint32(22,f.data.length,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,f.data.length,true);ch.setUint32(24,f.data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+f.data.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xesc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+function colL(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(dn) | 'n' number | 's'
+  const te=new TextEncoder();const files=[];const M='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  sheets.forEach((s,si)=>{
+    let x=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>`;
+    s.cols.forEach((c,i)=>{x+=`<col min="${i+1}" max="${i+1}" width="${c.w||12}" customWidth="1"/>`});x+='</cols><sheetData>';
+    const cell=(r,i,v,t,st)=>{const ref=colL(i)+r;if(v==null||v==='')return'';
+      if(t==='g'&&typeof v==='number'&&isFinite(v))return`<c r="${ref}"><v>${v}</v></c>`;
+      if(t==='d'&&typeof v==='number')return`<c r="${ref}" s="1"><v>${v+25569}</v></c>`;
+      if((t==='ds'||t==='df')&&typeof v==='number')return`<c r="${ref}" s="4"><v>${v+25569+(t==='ds'?8:17)/24}</v></c>`;
+      if((t==='n'||typeof v==='number')&&isFinite(v))return`<c r="${ref}" s="${st||3}"><v>${v}</v></c>`;
+      return`<c r="${ref}" t="inlineStr" s="${st||0}"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`};
+    x+='<row r="1">'+s.cols.map((c,i)=>cell(1,i,c.h,'s',2)).join('')+'</row>';
+    s.rows.forEach((row,ri)=>{x+=`<row r="${ri+2}">`+row.map((v,i)=>cell(ri+2,i,v,(s.cols[i]||{}).t,(s.cols[i]||{}).t==='s'?0:null)).join('')+'</row>'});
+    x+='</sheetData></worksheet>';files.push({name:`xl/worksheets/sheet${si+1}.xml`,data:te.encode(x)})});
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${M}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+  const wbr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode="#,##0.0#"/><numFmt numFmtId="166" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const te2=new TextEncoder();
+  return zip([{name:'[Content_Types].xml',data:te2.encode(ct)},{name:'_rels/.rels',data:te2.encode(rels)},{name:'xl/workbook.xml',data:te2.encode(wb)},{name:'xl/_rels/workbook.xml.rels',data:te2.encode(wbr)},{name:'xl/styles.xml',data:te2.encode(sty)},...files]);
+}
+
+
+/* ============ Integration Path ============ */
+const REV='Rev 0';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const collator=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+let WB=null, FILENAME='', R=null; // WB = {order:[names], grids:{name:grid}}
+
+function cellStr(v){if(v==null)return'';if(typeof v==='number')return Number.isInteger(v)?String(v):String(v);return String(v).trim()}
+function normSwbs(v){let s=cellStr(v);if(/^\d{1,5}$/.test(s))s=s.padStart(5,'0');return s}
+function splitList(v){return cellStr(v).split(/[,;\n\r\t]+|\s{2,}/).map(x=>x.trim()).filter(Boolean)}
+function hdr(grid){return (grid[0]||[]).map(x=>cellStr(x).toLowerCase())}
+function findCol(h,tests,def){for(const t of tests){const i=h.findIndex(x=>t.test(x));if(i>=0)return i}return def}
+
+function findSheets(names){
+  const low=names.map(n=>n.toLowerCase());
+  const pick=(re,not,def)=>{const i=low.findIndex(n=>re.test(n)&&!(not&&not.test(n)));return i>=0?names[i]:names[def]};
+  return {sys:pick(/system/,/interface/,0),ha:pick(/assembl/,null,1),itf:pick(/interface/,null,2)};
+}
+
+function compute(){
+  const sh=findSheets(WB.order);const warn=[];
+  if(!sh.sys||!sh.ha||!sh.itf)throw new Error('The workbook needs three tabs: Systems, Higher Assemblies and Interfaces.');
+  // systems
+  const gS=WB.grids[sh.sys]||[],hS=hdr(gS);
+  const cNum=findCol(hS,[/swbs|swibs|number|no\b|#/],0),cName=findCol(hS,[/name|title|desc/],1);
+  const sys=new Map(),byName=new Map();
+  for(let i=1;i<gS.length;i++){const g=gS[i];if(!g)continue;const n=normSwbs(g[cNum]);if(!n)continue;const nm=cellStr(g[cName]);
+    if(sys.has(n))warn.push(`Systems row ${i+1}: SWBS ${n} is listed twice.`);sys.set(n,nm);if(nm)byName.set(nm.toLowerCase(),n)}
+  // higher assemblies
+  const gH=WB.grids[sh.ha]||[],hH=hdr(gH);
+  const cHA=findCol(hH,[/higher|assembl|rack|console/],0);
+  const cInv=findCol(hH,[/involv|swbs|swibs|system/],cHA===0?1:0);
+  const haBy=new Map(); // swbs -> Set(ha)
+  const haAll=new Map(); // ha -> Set(swbs)
+  for(let i=1;i<gH.length;i++){const g=gH[i];if(!g)continue;const ha=cellStr(g[cHA]);const list=splitList(g[cInv]).map(normSwbs);
+    if(!ha&&!list.length)continue;
+    if(!ha){warn.push(`Higher Assemblies row ${i+1}: SWBS listed with no higher assembly.`);continue}
+    if(!haAll.has(ha))haAll.set(ha,new Set());
+    if(!list.length)warn.push(`Higher Assemblies row ${i+1}: ${ha} has no involved SWBS.`);
+    for(const s of list){haAll.get(ha).add(s);if(!haBy.has(s))haBy.set(s,new Set());haBy.get(s).add(ha);
+      if(sys.size&&!sys.has(s))warn.push(`Higher Assemblies row ${i+1}: SWBS ${s} (in ${ha}) is not on the Systems tab.`)}}
+  // interfaces (order kept exactly)
+  const gI=WB.grids[sh.itf]||[],hI=hdr(gI);
+  const cA=findCol(hI,[/system\s*a\b|^a$|\ba\b/],0),cB=findCol(hI,[/system\s*b\b|^b$|\bb\b/],1);
+  const cOut=findCol(hI,[/higher|assembl/],2);
+  const resolve=(v,row,label)=>{const s=cellStr(v);if(!s)return'';const m=/^\s*(\d{1,5})\b/.exec(s);let n=m?m[1].padStart(5,'0'):byName.get(s.toLowerCase())||s;
+    if(sys.size&&!sys.has(n))warn.push(`Interfaces row ${row}: ${label} "${s}" is not on the Systems tab.`);return n};
+  const rows=[];let last=0;for(let i=1;i<gI.length;i++)if(gI[i]&&gI[i].some((v,j)=>j!==cOut&&cellStr(v)))last=i;
+  for(let i=1;i<=last;i++){const g=gI[i]||[];const a=resolve(g[cA],i+1,'System A'),b=resolve(g[cB],i+1,'System B');
+    const set=new Set();for(const s of [a,b])if(s&&haBy.has(s))for(const h of haBy.get(s))set.add(h);
+    const list=[...set].sort(collator.compare);
+    rows.push({r:i,a,b,aRaw:cellStr(g[cA]),bRaw:cellStr(g[cB]),list,out:list.join(', ')})}
+  return {sh,cOut,sys,haAll,rows,warn};
+}
+
+function rebuild(){
+  // same workbook back: every tab, every cell, only column 3 of Interfaces filled
+  const sheets=WB.order.map(name=>{
+    const grid=(WB.grids[name]||[]).map(r=>r?r.slice():[]);
+    if(name===R.sh.itf){if(!grid[0])grid[0]=[];if(!cellStr(grid[0][R.cOut]))grid[0][R.cOut]='Higher Assemblies';
+      for(const x of R.rows){if(!grid[x.r])grid[x.r]=[];grid[x.r][R.cOut]=x.out||null}}
+    const w=Math.max(1,...grid.map(r=>r.length));const head=grid[0]||[];
+    const cols=[];for(let j=0;j<w;j++){const h=head[j]==null?'':head[j];
+      let mx=String(h).length;for(const r of grid)if(r&&r[j]!=null)mx=Math.max(mx,String(r[j]).length);
+      cols.push({h,w:Math.min(80,Math.max(10,mx+2)),t:'g'})}
+    const rows=[];for(let i=1;i<grid.length;i++){const r=grid[i]||[];const o=[];for(let j=0;j<w;j++)o.push(r[j]??null);rows.push(o)}
+    return {name,cols,rows};
+  });
+  return writeXlsx(sheets);
+}
+
+function templateBlob(){
+  return writeXlsx([
+    {name:'Systems',cols:[{h:'SWBS',w:12,t:'s'},{h:'System Name',w:40,t:'s'}],rows:[]},
+    {name:'Higher Assemblies',cols:[{h:'Higher Assembly',w:24,t:'s'},{h:'Involved SWBS',w:50,t:'s'}],rows:[]},
+    {name:'Interfaces',cols:[{h:'System A',w:14,t:'s'},{h:'System B',w:14,t:'s'},{h:'Higher Assemblies',w:60,t:'s'}],rows:[]}
+  ]);
+}
+
+let DLAPI=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(a=>{DLAPI=a}).catch(()=>{})}catch(e){}
+async function save(blob,name){if(DLAPI){try{await DLAPI.save({filename:name,data:blob});return true}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save: '+((e&&e.message)||(e&&e.code)||'unknown'));return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+
+async function openFile(f){
+  $('startErr').textContent='';
+  try{
+    const buf=await f.arrayBuffer();const grids=await readXlsx(buf);
+    WB={order:Object.keys(grids),grids};FILENAME=f.name.replace(/\.xlsx$/i,'');
+    R=compute();show();
+  }catch(e){console.error(e);$('startErr').textContent=e.message||String(e);if($('app').style.display==='block')toast(e.message||String(e))}
+}
+
+function show(){
+  $('start').style.display='none';$('app').style.display='block';
+  $('planName').textContent=FILENAME+'.xlsx';
+  const none=R.rows.filter(x=>(x.a||x.b)&&!x.list.length).length;
+  const variety=new Set(R.rows.map(x=>x.out).filter(Boolean)).size;
+  $('kpis').innerHTML=[
+    ['Interfaces',R.rows.length,'rows, in your order'],
+    ['Systems',R.sys.size,'on the Systems tab'],
+    ['Higher assemblies',R.haAll.size,'racks and consoles listed'],
+    ['Distinct lists',variety,'different column 3 values'],
+    ['No match',none,none?'rows with no higher assembly':'every row matched']
+  ].map(([l,v,d],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v${i===4&&none?' late':''}">${v}</div><div class="d">${d}</div></div>`).join('');
+  const w=R.warn;$('warn').innerHTML=w.length?`<details${w.length<6?' open':''}><summary><b class="warnt">${w.length} thing${w.length>1?'s':''} to check</b> <span class="note">(the results are still made)</span></summary><ul class="tight">${w.slice(0,300).map(x=>`<li>${esc(x)}</li>`).join('')}${w.length>300?`<li>… and ${w.length-300} more</li>`:''}</ul></details>`:'<span class="goodt">✓ All SWBS numbers found on the Systems tab.</span>';
+  renderTable();
+}
+function nm(n){return R.sys.get(n)||''}
+function renderTable(){
+  const q=$('q').value.trim().toLowerCase();
+  const rows=R.rows.filter(x=>!q||[x.a,x.b,nm(x.a),nm(x.b),x.out].join(' ').toLowerCase().includes(q));
+  $('count').textContent=q?`${rows.length} of ${R.rows.length} rows`:`${R.rows.length} rows`;
+  $('tbody').innerHTML=rows.map(x=>{const blank=!x.a&&!x.b;
+    return `<tr><td class="num">${x.r+1}</td><td class="nw"><b>${esc(x.a||x.aRaw)}</b><div class="sub">${esc(nm(x.a))}</div></td><td class="nw"><b>${esc(x.b||x.bRaw)}</b><div class="sub">${esc(nm(x.b))}</div></td><td>${blank?'<span class="note">blank row (kept)</span>':x.list.length?x.list.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'<span class="late">None found</span>'}</td></tr>`}).join('')||`<tr><td colspan="4"><div class="empty">No rows match.</div></td></tr>`;
+}
+
+function theme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('integrationpath.theme',t)}catch(e){}}
+(function init(){
+  try{const t=localStorage.getItem('integrationpath.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
+  $('rev0').textContent=REV;$('rev').textContent=REV;
+  const pick=()=>{$('file').value='';$('file').click()};
+  $('pick').onclick=pick;$('load').onclick=pick;
+  $('file').onchange=e=>{const f=e.target.files[0];if(f)openFile(f)};
+  $('tpl').onclick=$('tpl2').onclick=()=>save(templateBlob(),'Integration Path - Template.xlsx');
+  $('dl').onclick=async()=>{if(await save(rebuild(),`${FILENAME} - completed ${today()}.xlsx`))toast('Completed workbook downloaded')};
+  $('q').oninput=renderTable;
+  $('theme').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');theme(cur==='dark'?'light':'dark')};
+  const d=$('drop');['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)openFile(f)});
+  document.addEventListener('dragover',e=>e.preventDefault());
+  document.addEventListener('drop',e=>{e.preventDefault();if($('app').style.display==='block'){const f=e.dataTransfer.files[0];if(f)openFile(f)}});
+})();
+
+</script>
+</body>
+</html>

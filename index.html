@@ -198,7 +198,11 @@ const collator=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
 let WB=null, FILENAME='', R=null; // WB = {order:[names], grids:{name:grid}}
 
 function cellStr(v){if(v==null)return'';if(typeof v==='number')return Number.isInteger(v)?String(v):String(v);return String(v).trim()}
-function normSwbs(v){let s=cellStr(v);if(/^\d{1,5}$/.test(s))s=s.padStart(5,'0');return s}
+function swbsKey(v){const s=cellStr(v);const m=/^\s*(\d+)(?:\s*[.\-\/_ ]\s*(\d+))?/.exec(s);if(!m)return null;let maj=m[1],min=m[2];
+  if(min!=null)return maj+(min.length<2?min.padEnd(2,'0'):min); // 420.1 = 420.10, 431-01 = 43101
+  if(maj.length<=3)return maj.padStart(3,'0')+'00'; // 436 = 436.00
+  return maj}
+function normSwbs(v){const s=cellStr(v);return swbsKey(s)||s}
 function splitList(v){return cellStr(v).split(/[,;\n\r\t]+|\s{2,}/).map(x=>x.trim()).filter(Boolean)}
 function hdr(grid){return (grid[0]||[]).map(x=>cellStr(x).toLowerCase())}
 function findCol(h,tests,def){for(const t of tests){const i=h.findIndex(x=>t.test(x));if(i>=0)return i}return def}
@@ -235,7 +239,7 @@ function compute(){
   const gI=WB.grids[sh.itf]||[],hI=hdr(gI);
   const cA=findCol(hI,[/system\s*a\b|^a$|\ba\b/],0),cB=findCol(hI,[/system\s*b\b|^b$|\bb\b/],1);
   const cOut=findCol(hI,[/higher|assembl/],2);
-  const resolve=(v,row,label)=>{const s=cellStr(v);if(!s)return'';const m=/^\s*(\d{1,5})\b/.exec(s);let n=m?m[1].padStart(5,'0'):byName.get(s.toLowerCase())||s;
+  const resolve=(v,row,label)=>{const s=cellStr(v);if(!s)return'';let n=swbsKey(s)||byName.get(s.toLowerCase())||s;
     if(sys.size&&!sys.has(n))warn.push(`Interfaces row ${row}: ${label} "${s}" is not on the Systems tab.`);return n};
   const rows=[];let last=0;for(let i=1;i<gI.length;i++)if(gI[i]&&gI[i].some((v,j)=>j!==cOut&&cellStr(v)))last=i;
   for(let i=1;i<=last;i++){const g=gI[i]||[];const a=resolve(g[cA],i+1,'System A'),b=resolve(g[cB],i+1,'System B');
@@ -305,7 +309,7 @@ function renderTable(){
   const rows=R.rows.filter(x=>!q||[x.a,x.b,nm(x.a),nm(x.b),x.out].join(' ').toLowerCase().includes(q));
   $('count').textContent=q?`${rows.length} of ${R.rows.length} rows`:`${R.rows.length} rows`;
   $('tbody').innerHTML=rows.map(x=>{const blank=!x.a&&!x.b;
-    return `<tr><td class="num">${x.r+1}</td><td class="nw"><b>${esc(x.a||x.aRaw)}</b><div class="sub">${esc(nm(x.a))}</div></td><td class="nw"><b>${esc(x.b||x.bRaw)}</b><div class="sub">${esc(nm(x.b))}</div></td><td>${blank?'<span class="note">blank row (kept)</span>':x.list.length?x.list.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'<span class="late">None found</span>'}</td></tr>`}).join('')||`<tr><td colspan="4"><div class="empty">No rows match.</div></td></tr>`;
+    return `<tr><td class="num">${x.r+1}</td><td class="nw"><b>${esc(x.aRaw)}</b><div class="sub">${esc(nm(x.a))}</div></td><td class="nw"><b>${esc(x.bRaw)}</b><div class="sub">${esc(nm(x.b))}</div></td><td>${blank?'<span class="note">blank row (kept)</span>':x.list.length?x.list.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'<span class="late">None found</span>'}</td></tr>`}).join('')||`<tr><td colspan="4"><div class="empty">No rows match.</div></td></tr>`;
 }
 
 function theme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('integrationpath.theme',t)}catch(e){}}

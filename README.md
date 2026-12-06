@@ -1,25 +1,16 @@
-# Integration Path — Rev 0
+# Integration Path (Rev 1)
 
-A small tool that lists the higher assemblies (racks, consoles) involved in each interface.
+Lab installation status in one web page: equipment status, cable progress, flags where the lists disagree, a Microsoft Project catch-up and higher assembly / SWBS definitions.
 
-## How to use
-1. Open the app and click **Download the template**.
-2. Fill in the tabs:
-   - **Systems:** SWBS number and system name.
-   - **Higher Assemblies:** each higher assembly and its involved SWBS numbers. Separate them with commas, or use one row per SWBS. Repeated higher assembly rows are merged.
-3. On **Interfaces**, fill in System A and System B. Leave column 3 empty. You can type a SWBS number or a system name.
-4. Click **Open filled workbook** (or drag the file in).
-5. Click **Download completed workbook**.
+**Privacy:** everything runs in this page. Your data stays in your own Excel files; nothing is uploaded or sent. The browser remembers only file locations and settings.
 
-## Rules
-- A higher assembly is listed if it involves System A **or** System B.
-- Column 3 is sorted (Rack 2 before Rack 10), comma separated, with no repeats.
-- The Interfaces rows keep their exact order, blank rows included, so the result can be pasted straight into another sheet.
-- Every other tab and cell comes back unchanged.
-- SWBS numbers can be written 420.12, 420-12, 420 12 or 42012; they all match. 420.1 is read as 420.10 (Excel drops the zero) and 436 as 436.00. Text or number cells both work.
-- SWBS numbers that aren't on the Systems tab are listed under "things to check". The results are still made.
-- The file is read in the browser and never uploaded.
+## Use
+1. Open the page in **Edge or Chrome**.
+2. **Owner:** "I'm the owner" → Start new → download the definitions template, connect the definitions workbook, equipment list and cable list (any one to start), then create the history file in your OneDrive/SharePoint folder.
+3. **Viewers:** "I'm viewing" → pick the owner's history file (view access in SharePoint is enough).
+4. Later visits: one "Allow access and open" click.
+5. Owner → Settings → **Download functionality checklist** to test every feature.
 
 ## Files
-- `index.html` — the whole app (no outside libraries).
-- `README.md` — this file.
+- `index.html` — the whole app.
+- `brief.md` — decisions and revision history.

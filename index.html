@@ -1,110 +1,220 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Integration Path</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#ffffff; --ink:#111111; --ink2:#555555; --ink3:#8a8a8a; --line:#d9d9d9; --faint:#efefef;
+  --bg:#ffffff; --ink:#111111; --ink2:#555555; --ink3:#8a8a8a; --line:#d9d9d9; --faint:#f3f3f1;
   --ctl:#1f5fd1; --ctl2:#6f9be8; --ctlbg:#eef3fc; --late:#c23b22; --warn:#b26a00; --good:#1b7f4b;
-  --actual:#1b7f4b; --forecast:#111111; --base:#9a9a9a; --bar:#cfcfcf; --ot:#d9542b; --shade:#f1f1f1;
-  --mkReq:#7b4fd6; --mkRecv:#0f8a8a; --mkRev:#5b5b5b;
+  --sNS:#e6e7e9; --sReq:#a8d5d0; --sRcv:#4fa9a1; --sIns:#14635d; --onIns:#ffffff; --cDone:#14635d; --cLeft:#dfe6e5; --hl:#fff1b8;
+  --red:#c23b22; --redBg:#fbe7e3; --redInk:#8f2412; --yel:#d9a800; --yelBg:#fff4cc; --yelInk:#6b5200; --grnInk:#1b6e43; --grnBg:#e3f3ea;
+  --haC:#6b45c8; --haBg:#f1ecfc; --swC:#b8327a; --swBg:#fbeaf3;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1d1f21;
+  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1c1e20;
   --ctl:#7fb0ff; --ctl2:#4f7fcf; --ctlbg:#1a2436; --late:#ff7a5c; --warn:#f0a43a; --good:#4cc38a;
-  --actual:#4cc38a; --forecast:#ececec; --base:#7a7a7a; --bar:#4a4d52; --ot:#ff7a50; --shade:#1b1c1e; --mkReq:#b79cff; --mkRecv:#45c6c6; --mkRev:#c8c8c8; color-scheme:dark;
+  --sNS:#34373b; --sReq:#2d5a55; --sRcv:#3d968e; --sIns:#8ddcd2; --onIns:#0d1f1d; --cDone:#8ddcd2; --cLeft:#2a3332; --hl:#4a3f12;
+  --red:#ff7a5c; --redBg:#3a1d18; --redInk:#ffa48f; --yel:#e8c14a; --yelBg:#3a3114; --yelInk:#f3d77a; --grnInk:#6fd59d; --grnBg:#173326;
+  --haC:#b49cff; --haBg:#2a2340; --swC:#f08cc0; --swBg:#3a2230; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1d1f21;
+  --bg:#121314; --ink:#ececec; --ink2:#b4b4b4; --ink3:#808080; --line:#3a3c3f; --faint:#1c1e20;
   --ctl:#7fb0ff; --ctl2:#4f7fcf; --ctlbg:#1a2436; --late:#ff7a5c; --warn:#f0a43a; --good:#4cc38a;
-  --actual:#4cc38a; --forecast:#ececec; --base:#7a7a7a; --bar:#4a4d52; --ot:#ff7a50; --shade:#1b1c1e; --mkReq:#b79cff; --mkRecv:#45c6c6; --mkRev:#c8c8c8; color-scheme:dark;
+  --sNS:#34373b; --sReq:#2d5a55; --sRcv:#3d968e; --sIns:#8ddcd2; --onIns:#0d1f1d; --cDone:#8ddcd2; --cLeft:#2a3332; --hl:#4a3f12;
+  --red:#ff7a5c; --redBg:#3a1d18; --redInk:#ffa48f; --yel:#e8c14a; --yelBg:#3a3114; --yelInk:#f3d77a; --grnInk:#6fd59d; --grnBg:#173326;
+  --haC:#b49cff; --haBg:#2a2340; --swC:#f08cc0; --swBg:#3a2230; color-scheme:dark;
 }
 *{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Lato,system-ui,-apple-system,Segoe UI,sans-serif;font-size:17px}
-button,input{font:inherit;color:inherit}
-.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
-.btn{background:transparent;border:2px solid var(--ctl);color:var(--ctl);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;white-space:nowrap;min-height:44px}
-.btn:hover{background:var(--ctlbg)} .btn.sm{padding:4px 10px;min-height:34px;font-size:15px;border-width:1.5px} .btn.icon{padding:6px 10px}
-input[type=search]{background:transparent;border:1.5px solid var(--ctl2);border-radius:8px;padding:6px 10px;min-height:40px;min-width:min(100%,22em)}
-input:focus,.btn:focus-visible{outline:3px solid var(--ctl);outline-offset:1px}
-header{display:flex;align-items:center;gap:14px;padding:12px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:2px solid var(--ink);flex-wrap:wrap}
-.word{font-size:30px;letter-spacing:.2px;margin-right:6px;position:relative}
-.word svg{position:absolute;left:0;bottom:-6px;width:100%;height:8px;overflow:visible}
-.word path{stroke:var(--ink);stroke-width:1.6;fill:none;stroke-dasharray:200;stroke-dashoffset:200;animation:draw 1.4s ease forwards .2s}
-@keyframes draw{to{stroke-dashoffset:0}}
-.plan{color:var(--ink2);font-size:15px} header .plan{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rev{font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:2px solid var(--ink)}
-.kpi{border:2px solid var(--ink);border-radius:12px;padding:8px 14px;min-width:0}
-.kpi .l{font-size:14px;color:var(--ink2);text-transform:uppercase;letter-spacing:.6px}
-.kpi .v{font-size:30px;font-weight:700;line-height:1.15}
-.kpi .d{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.view{padding:16px max(20px,env(safe-area-inset-right,0px)) 60px max(20px,env(safe-area-inset-left,0px))}
-.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.tablewrap{overflow:auto;border:2px solid var(--ink);border-radius:12px;max-height:70vh}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+.serif{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.btn{background:transparent;border:2px solid var(--ctl);color:var(--ctl);border-radius:10px;padding:7px 13px;cursor:pointer;font-weight:700;white-space:nowrap;min-height:40px}
+.btn:hover{background:var(--ctlbg)} .btn.sm{padding:3px 10px;min-height:32px;font-size:14px;border-width:1.5px} .btn.fill{background:var(--ctl);color:var(--bg)}
+.icon{border:1.5px solid var(--line);background:transparent;border-radius:10px;min-width:40px;min-height:40px;cursor:pointer;font-size:17px}
+input[type=search],input[type=date],input[type=number],input[type=text],select,textarea{background:var(--bg);border:1.5px solid var(--ctl2);border-radius:8px;padding:6px 9px;min-height:38px}
+input:focus,select:focus,textarea:focus,.btn:focus-visible,.icon:focus-visible,.tab:focus-visible{outline:3px solid var(--ctl);outline-offset:1px}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.word{font-size:26px} .tag{font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.proto{background:var(--hl);color:var(--ink);font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px}
+header .sp{flex:1}
+nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:none;background:none;padding:12px 14px;font-weight:700;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ctl)}
+main{padding:16px 20px 60px;max-width:1280px;margin:0 auto}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);min-width:0}
+.card h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2)}
+.kpi .v{font-size:30px;font-weight:800;line-height:1.1}
+.kpi .s{color:var(--ink2);font-size:14px}
+.kpi .d{font-size:13px;font-weight:700;margin-top:4px}
+.up{color:var(--good)} .down{color:var(--ink);font-weight:700} .flat{color:var(--ink3)}
+.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.note{font-size:13px;color:var(--ink2)} .muted{color:var(--ink3)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sNS);min-width:80px}
+.bar span{display:block;height:100%}
+.bar .moved{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,transparent 3px 7px)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.seg{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,2fr) minmax(140px,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.seg:last-child{border-bottom:none}
+.seg b{font-size:14px}
 table{border-collapse:collapse;width:100%}
-th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:14px;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:2px solid var(--ink)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink3)} .nw{white-space:nowrap}
-.sub{font-size:13px;color:var(--ink2);font-weight:400;max-width:16em;white-space:normal}
-.pill{display:inline-block;border:1.5px solid var(--ctl);color:var(--ctl);border-radius:999px;padding:0 9px;font-size:14px;margin:2px 0;font-weight:700}
-.empty{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--ink2)}
-.late{color:var(--late);font-weight:700} .warnt{color:var(--warn)} .goodt{color:var(--good);font-weight:700}
-.help{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--faint);line-height:1.45;margin-bottom:14px}
-ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:2px 0} details summary{cursor:pointer}
-#start{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;text-align:center}
-#start .word{font-size:64px}
-#drop{border:2px dashed var(--ctl);border-radius:16px;padding:30px 36px;max-width:640px;width:100%;color:var(--ink2)} #drop.over{background:var(--ctlbg)}
-ol.steps{text-align:left;margin:6px auto 14px;padding-left:22px;line-height:1.5;max-width:520px}
-#app{display:none}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;z-index:200;display:none;max-width:90vw}
-.err{color:var(--late);font-weight:700} .note{font-size:14px;color:var(--ink2)}
-@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .kpi:last-child{grid-column:1 / -1} header,.kpis,.view{padding-left:16px;padding-right:16px}}
-@media (max-width:700px){html,body{font-size:16px} .word{font-size:24px} #start .word{font-size:44px} header{gap:8px} #planName{flex-basis:100%;order:3;font-size:13px} .kpi .v{font-size:22px} .kpi .l{font-size:12px} .kpi .d{font-size:13px;white-space:normal} #drop{padding:22px 16px}}
-</style>
-</head>
-<body>
-<div id="start">
-  <div class="word serif">Integration Path<svg viewBox="0 0 200 8" preserveAspectRatio="none"><path d="M2 5 C 50 1, 120 8, 198 3"/></svg></div>
-  <div class="plan">Higher assemblies for each interface · <span id="rev0"></span></div>
-  <div id="drop">
-    <ol class="steps">
-      <li>Download the template.</li>
-      <li>Fill in <b>Systems</b> (SWBS and name) and <b>Higher Assemblies</b> (each rack or console and its involved SWBS, comma separated or one per row).</li>
-      <li>On <b>Interfaces</b>, fill in System A and System B. Leave column 3 empty.</li>
-      <li>Open the filled workbook here. Column 3 gets every higher assembly that involves either system, sorted and comma separated. Row order never changes.</li>
-      <li>Download the completed workbook.</li>
-    </ol>
-    <button class="btn" id="tpl">Download the template</button> <button class="btn" id="pick">Open filled workbook</button>
-    <p class="note" style="margin-bottom:0">Or drag the file onto this box. It is read here in your browser and never uploaded.</p>
-    <p id="startErr" class="err"></p>
-  </div>
-  <input type="file" id="file" accept=".xlsx" hidden>
-</div>
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--bg);z-index:1}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.chg td.hl,.hl{background:var(--hl)}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;border:1.5px solid currentColor;white-space:nowrap}
+.pill.p-NS{color:var(--ink2);background:var(--sNS);border-color:var(--sNS)} .pill.p-Req{color:var(--ink);background:var(--sReq);border-color:var(--sReq)} .pill.p-Rcv{color:var(--onIns);background:var(--sRcv);border-color:var(--sRcv)} .pill.p-Ins{color:var(--onIns);background:var(--sIns);border-color:var(--sIns)} .pill.p-done{color:var(--onIns);background:var(--cDone);border-color:var(--cDone)} .pill.p-left{color:var(--ink2)}
+.tree{width:100%}
+.tree .tr{display:grid;grid-template-columns:minmax(220px,2.2fr) minmax(170px,1.7fr) minmax(120px,1.2fr) 70px;gap:10px;align-items:center;padding:7px 6px;border-bottom:1px solid var(--line)}
+.tree .tr.hd{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid var(--ink)}
+.tree .lvl0{font-weight:800;font-size:16px;background:var(--faint)}
+.tree .lvl1{font-weight:700}
+.tree .tw{display:flex;align-items:center;gap:6px;min-width:0}
+.tree .tw .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree .tw .sub{font-size:12px;color:var(--ink2);font-weight:400}
+.caret{border:none;background:none;cursor:pointer;width:24px;height:24px;border-radius:6px;color:var(--ink2);font-size:13px;flex:0 0 auto}
+.caret:hover{background:var(--ctlbg)}
+.mini{font-size:13px;color:var(--ink2)}
+.pct{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.cables{margin:2px 0 8px 54px;border-left:2px solid var(--line);padding-left:10px}
+.cables table td,.cables table th{font-size:13px;padding:4px 7px}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{background:var(--hl)}100%{background:transparent}}
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.ctrls label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);gap:3px}
+.switch{display:inline-flex;border:1.5px solid var(--ctl2);border-radius:9px;overflow:hidden}
+.switch button{border:none;background:none;padding:6px 11px;cursor:pointer;font-weight:700;color:var(--ink2);min-height:36px}
+.switch button[aria-pressed=true]{background:var(--ctl);color:var(--bg)}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);flex-direction:row!important}
+svg text{fill:var(--ink2);font-size:11px}
+svg .ax{stroke:var(--line)} svg .ln{fill:none;stroke:var(--ctl);stroke-width:2.2} svg .ln2{fill:none;stroke:var(--ink3);stroke-width:1.6;stroke-dasharray:4 4} svg .pt{fill:var(--ctl)}
+textarea{width:100%;min-height:140px;resize:vertical;line-height:1.45}
+.hint{font-size:13px;color:var(--ink2);margin:2px 0 10px}
+dialog{border:2px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;max-width:min(680px,94vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:2px solid var(--ink)}
+dialog .bd{padding:10px 16px 16px;max-height:72vh;overflow:auto}
+dialog dt{font-weight:700;margin-top:10px} dialog dd{margin:2px 0 0;color:var(--ink2);line-height:1.45}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:50;max-width:90vw}
+.privacy{font-size:13px;color:var(--good);font-weight:700;text-align:center;margin-top:24px}
+.scroll{overflow:auto;max-height:62vh;border:1.5px solid var(--line);border-radius:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.tree .tr{grid-template-columns:minmax(150px,1.6fr) minmax(110px,1fr) 64px}.tree .tr .c3{display:none}}
+@media (max-width:600px){header,nav,main{padding-left:14px;padding-right:14px}.word{font-size:21px}.seg{grid-template-columns:1fr;gap:4px}.kpi .v{font-size:24px}.cables{margin-left:10px}}
 
-<div id="app">
+/* v2 */
+.role{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px;border:1.5px solid var(--ink3);color:var(--ink2)}
+.role.owner{border-color:var(--ctl);color:var(--ctl)}
+.syncb{border:1.5px solid var(--line);background:transparent;border-radius:10px;min-height:40px;padding:4px 11px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.syncb.old{border-color:var(--yel);background:var(--yelBg);color:var(--yelInk);font-weight:700}
+.warnline{background:var(--yelBg);color:var(--yelInk);padding:8px 10px;border-radius:8px;font-weight:700}
+.lbl{display:inline-flex;max-width:100%;min-width:0;white-space:nowrap;vertical-align:bottom}
+.lbl .no{flex:0 0 auto}.lbl .ds{overflow:hidden;text-overflow:ellipsis;min-width:0}
+table.fixed{table-layout:fixed} table.fixed td{overflow:hidden}
+.fb{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.fb.open{background:var(--redBg);color:var(--redInk)} .fb.ov{background:var(--yelBg);color:var(--yelInk)} .fb.ok{background:var(--grnBg);color:var(--grnInk)}
+.flag{display:block;width:100%;text-align:left;border:none;border-left:5px solid var(--red);background:var(--faint);border-radius:0 8px 8px 0;padding:8px 10px;margin:6px 0;cursor:pointer;font-size:14px;line-height:1.35}
+.flag:hover{filter:brightness(.97)} .flag.f-ov{border-left-color:var(--yel)}
+.flag .who,.closed .who{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.age{font-size:12px;color:var(--ink2);margin-left:4px;white-space:nowrap}
+.closed{border-left:5px solid var(--grnInk);padding:6px 10px;margin:6px 0;font-size:14px;background:var(--faint);border-radius:0 8px 8px 0}
+details>summary{cursor:pointer;margin:8px 0}
+.gaps{margin-top:10px;font-size:13px;color:var(--ink2);border-top:1px solid var(--line);padding-top:8px}.gaps ul{margin:4px 0 0 18px;padding:0}
+.ro{white-space:pre-wrap;border:1.5px solid var(--line);border-radius:8px;padding:9px;min-height:80px}
+dialog h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink2)}
+.opt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:14px}
+.ovbox{background:var(--yelBg);border-left:5px solid var(--yel);padding:8px 10px;border-radius:0 8px 8px 0}
+.protobar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1.5px dashed var(--ink3);border-radius:10px;padding:6px 10px;margin:8px 0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border:1.5px solid var(--ctl2);background:transparent;border-radius:999px;padding:4px 11px;cursor:pointer;font-weight:700;font-size:13px;color:var(--ink2);min-height:32px;display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.chip.on{background:var(--ctl);border-color:var(--ctl);color:var(--bg)}
+.chip.k-ha{background:var(--haBg);border-color:var(--haC);color:var(--haC)} .chip.k-sw{background:var(--swBg);border-color:var(--swC);color:var(--swC)}
+.chip .cx{border:none;background:none;color:inherit;font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+.switch.kind button{display:inline-flex;align-items:center;gap:6px}
+.switch.kind button.k-ha[aria-pressed=true]{background:var(--haC);color:var(--bg)} .switch.kind button.k-sw[aria-pressed=true]{background:var(--swC);color:var(--bg)}
+.switch.kind button.k-ha{color:var(--haC)} .switch.kind button.k-sw{color:var(--swC)}
+.dres{border-top:5px solid var(--line)} .dres.ha{border-top-color:var(--haC)} .dres.sw{border-top-color:var(--swC)}
+.dres .dh{display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:10px} .dres.ha .dh{color:var(--haC)} .dres.sw .dh{color:var(--swC)}
+.pbar{position:relative;height:12px;border-radius:6px;background:var(--cLeft);margin:3px 0}
+.pbar span{display:block;height:100%;border-radius:6px;background:var(--sIns)}
+.pbar i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.prow{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(160px,2fr) minmax(130px,1fr);gap:12px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:none} .prow .pl{min-width:0;font-weight:700;font-size:14px} .prow.click{cursor:pointer;border-radius:8px} .prow.click:hover{background:var(--faint)}
+.prow .pr{text-align:right}
+.att{margin:0;padding-left:18px;line-height:1.5} .att li{margin:4px 0}
+.lnk{border:none;background:none;padding:0;color:var(--ctl);font-weight:700;cursor:pointer;text-decoration:underline;max-width:100%}
+.ok-line{color:var(--grnInk);font-weight:700}
+.ftiles{grid-template-columns:repeat(3,minmax(0,1fr))} .ftile .v{font-size:26px;font-weight:800} .ftile .s{font-size:13px;color:var(--ink2)}
+.ftile.red{border-left:6px solid var(--red)} .ftile.red .v{color:var(--redInk)} .ftile.yel{border-left:6px solid var(--yel)} .ftile.yel .v{color:var(--yelInk)} .ftile.grn{border-left:6px solid var(--grnInk)} .ftile.grn .v{color:var(--grnInk)}
+.strip{margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.scores{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.score .sh{font-weight:800;margin-bottom:6px;min-width:0} .score .big{font-size:30px;font-weight:800}
+.score dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0;font-size:13px} .score dt{color:var(--ink2)} .score dd{margin:0}
+.card.click{cursor:pointer} .card.click:hover{border-color:var(--ctl2)}
+.setup{max-width:820px;margin:10px auto}
+.pick{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;font-size:15px} .pick b{font-size:18px} .pick span{color:var(--ink2);font-size:14px;line-height:1.4} .pick:hover{border-color:var(--ctl)}
+.srow{display:flex;gap:14px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.okf{display:inline-block;margin-top:4px;color:var(--grnInk);font-weight:700;font-size:13px}
+.ask{margin-top:6px;background:var(--yelBg);color:var(--ink);padding:8px;border-radius:8px;font-size:13px}
+@media (max-width:900px){.prow{grid-template-columns:1fr}.prow .pr{text-align:left}.ftiles{grid-template-columns:1fr}}
+@media (max-width:600px){.srow{flex-direction:column;align-items:flex-start}.syncb{font-size:12px}}
+
+.ic{width:.85em;height:.85em;vertical-align:-1px}
+
+/* rev1 */
+.pill.p-NS{color:var(--ink2);background:var(--sNS);border-color:var(--sNS)} .pill.p-REQ{color:var(--ink);background:var(--sReq);border-color:var(--sReq)} .pill.p-RCV{color:var(--onIns);background:var(--sRcv);border-color:var(--sRcv)} .pill.p-INS{color:var(--onIns);background:var(--sIns);border-color:var(--sIns)}
+.tbc{display:inline-block;font-size:11px;font-weight:800;font-style:italic;color:var(--ink2);border:1.5px dashed var(--ink3);border-radius:5px;padding:0 5px;vertical-align:1px}
+#banner:empty{display:none} #banner{max-width:1280px;margin:10px auto 0;padding:0 20px}
+.bn{background:var(--yelBg);color:var(--ink);border-left:5px solid var(--yel);border-radius:0 8px 8px 0;padding:8px 12px;margin:6px 0;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bn.err{background:var(--redBg);border-left-color:var(--red)}
+.crumbs{margin:4px 0 10px;font-size:14px;color:var(--ink2)} .crumbs .lnk{font-size:14px}
+.srch{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);gap:3px}
+.qn{font-size:13px;color:var(--ink2);font-style:italic;margin:6px 0 0} .mv{font-size:12px;color:var(--good);font-weight:700;margin-top:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:10px 0} .kv dt{color:var(--ink2)} .kv dd{margin:0;min-width:0}
+.fs{border:1.5px solid var(--line);border-radius:10px;margin:10px 0;padding:6px 12px} .fs legend{font-weight:700;font-size:14px}
+.catch{font-size:16px;border-left:6px solid var(--ctl)}
+svg .pt.hol{fill:var(--bg);stroke:var(--ctl);stroke-width:2}
+dialog.wide{max-width:min(860px,96vw)}
+dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink2)}
+.btn.big{font-size:18px;padding:12px 22px}
+.tree .tr{grid-template-columns:minmax(240px,2.4fr) minmax(170px,1.6fr) 70px}
+.strip{flex-wrap:wrap}
+.rev{font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+@media (max-width:900px){.tree .tr{grid-template-columns:minmax(150px,1.6fr) minmax(110px,1fr) 60px}}
+</style></head><body>
 <header>
-  <div class="word serif">Integration Path<svg viewBox="0 0 200 8" preserveAspectRatio="none"><path d="M2 5 C 50 1, 120 8, 198 3"/></svg></div>
-  <span class="rev" id="rev"></span><div class="plan" id="planName"></div>
-  <button class="btn sm" id="tpl2">Template</button>
-  <button class="btn" id="load">Open…</button>
-  <button class="btn" id="dl">Download completed workbook</button>
-  <button class="btn icon" id="theme" title="Day / night">☀︎ / ☾</button>
+  <div class="word serif">Integration Path</div><span class="rev" id="revL"></span>
+  <span id="role" class="role" hidden></span>
+  <div class="sp"></div>
+  <span id="trust" class="row" style="gap:8px" hidden></span>
+  <button class="icon" id="bHelp" title="What can this do?" aria-label="What can this do?">?</button>
+  <button class="icon" id="bSet" title="Settings" aria-label="Settings" hidden>⚙︎</button>
+  <button class="icon" id="bTheme" title="Day / night" aria-label="Switch day or night"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true" style="vertical-align:-3px"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg></button>
 </header>
-<div class="kpis" id="kpis"></div>
-<div class="view">
-  <div class="help" id="warn"></div>
-  <div class="toolbar"><input type="search" id="q" placeholder="Filter by SWBS, name or higher assembly" aria-label="Filter"><span class="note" id="count"></span></div>
-  <div class="tablewrap"><table><thead><tr><th class="num">Row</th><th>System A</th><th>System B</th><th>Higher Assemblies</th></tr></thead><tbody id="tbody"></tbody></table></div>
-</div>
-</div>
-<div class="toast" id="toast"></div>
+<nav id="nav" role="tablist" aria-label="Views" hidden></nav>
+<div id="banner" role="status"></div>
+<main>
+  <section id="v-gate" hidden></section><section id="v-setup" hidden></section><section id="v-msg" hidden></section>
+  <section id="v-dash" hidden></section><section id="v-week" hidden></section><section id="v-lab" hidden></section><section id="v-sched" hidden></section><section id="v-defs" hidden></section>
+  <p class="privacy">🔒 Works offline. Your data stays in your files: nothing is uploaded or sent. This browser remembers only file locations and settings.</p>
+</main>
+<datalist id="tagList"></datalist>
+<dialog id="dlg"><div class="hd"><b class="serif" style="font-size:19px" id="dlgTitle"></b><button class="btn sm" id="dlgX">Close</button></div><div class="bd" id="dlgBody"></div></dialog>
+<dialog id="helpDlg"><div class="hd"><b class="serif" style="font-size:19px">What can this do?</b><button class="btn sm x">Close</button></div><div class="bd"><dl>
+ <dt>Files</dt><dd>The owner connects three live files: the definitions workbook (from the template), the equipment list and the cable list. Each time the owner opens the app it reads them and logs every change in the history file on SharePoint. Viewers only need the history file.</dd>
+ <dt>Column setup</dt><dd>The app guesses which columns it needs and asks you to confirm once, including what each status word means and whether cable status is once per cable or once per end. New words or changed headers are asked about, never guessed.</dd>
+ <dt>Rules of credit</dt><dd>Requested 0%. Received (in the lab) 20%, plus 80% × the share of the tag's cables done. Installed (powered up) or all cables done is 100%.</dd>
+ <dt>Dates</dt><dd>Microsoft Project is the source of truth for dates. Where status is ahead of Project, the app proposes a date (TBC) for you to confirm in Project.</dd>
+ <dt>Dashboard</dt><dd>Scorecards per segment that drill down to SWBS, tags and open cables, with an S-curve and burn-down of equipment installed against plan.</dd>
+ <dt>This Week</dt><dd>For Monday's meeting: what moved, flags to act on, the 7-day look-ahead, notes, and Export for meeting.</dd>
+ <dt>Flags</dt><dd>Red: the tables or Project disagree. The owner can change who owns a flag and override it after checking the lab (yellow). A flag goes away only when the tables are corrected.</dd>
+ <dt>Schedule Update (owner)</dt><dd>Load a Project export; get it back with proposed % Complete, Actual Start and Actual Finish highlighted, plus a Changes tab.</dd>
+ <dt>Definitions (owner)</dt><dd>Higher assemblies or SWBS: pick several of one kind for one combined list.</dd>
+ <dt>Backups</dt><dd>A dated copy of the history goes to a folder you choose (daily, weekly or monthly; keep 1 to 52).</dd>
+ <dt>Counts and percentages</dt><dd>Every number shows both.</dd>
+</dl></div></dialog>
+<div class="toast" id="toast" role="status"></div>
 <script>
 async function unzip(buf){
   const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
@@ -171,165 +281,801 @@ function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(
   sheets.forEach((s,si)=>{
     let x=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>`;
     s.cols.forEach((c,i)=>{x+=`<col min="${i+1}" max="${i+1}" width="${c.w||12}" customWidth="1"/>`});x+='</cols><sheetData>';
-    const cell=(r,i,v,t,st)=>{const ref=colL(i)+r;if(v==null||v==='')return'';
-      if(t==='g'&&typeof v==='number'&&isFinite(v))return`<c r="${ref}"><v>${v}</v></c>`;
-      if(t==='d'&&typeof v==='number')return`<c r="${ref}" s="1"><v>${v+25569}</v></c>`;
+    const cell=(r,i,v,t,st)=>{const ref=colL(i)+r;if(v&&typeof v==='object'&&'v' in v){t=v.t||t;v=v.v}if(v==null||v==='')return'';
+      if(t==='d'&&typeof v==='number')return`<c r="${ref}" s="${st===5?6:1}"><v>${v+25569}</v></c>`;
       if((t==='ds'||t==='df')&&typeof v==='number')return`<c r="${ref}" s="4"><v>${v+25569+(t==='ds'?8:17)/24}</v></c>`;
       if((t==='n'||typeof v==='number')&&isFinite(v))return`<c r="${ref}" s="${st||3}"><v>${v}</v></c>`;
       return`<c r="${ref}" t="inlineStr" s="${st||0}"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`};
     x+='<row r="1">'+s.cols.map((c,i)=>cell(1,i,c.h,'s',2)).join('')+'</row>';
-    s.rows.forEach((row,ri)=>{x+=`<row r="${ri+2}">`+row.map((v,i)=>cell(ri+2,i,v,(s.cols[i]||{}).t,(s.cols[i]||{}).t==='s'?0:null)).join('')+'</row>'});
+    s.rows.forEach((row,ri)=>{x+=`<row r="${ri+2}">`+row.map((v,i)=>cell(ri+2,i,v,(s.cols[i]||{}).t,(s.hl&&s.hl[ri]&&s.hl[ri][i])?5:((s.cols[i]||{}).t==='s'?0:null))).join('')+'</row>'});
     x+='</sheetData></worksheet>';files.push({name:`xl/worksheets/sheet${si+1}.xml`,data:te.encode(x)})});
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
   const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${M}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
   const wbr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
-  const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode="#,##0.0#"/><numFmt numFmtId="166" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const sty=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${M}"><numFmts count="3"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/><numFmt numFmtId="165" formatCode="#,##0.0#"/><numFmt numFmtId="166" formatCode="yyyy-mm-dd hh:mm"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1B8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const te2=new TextEncoder();
   return zip([{name:'[Content_Types].xml',data:te2.encode(ct)},{name:'_rels/.rels',data:te2.encode(rels)},{name:'xl/workbook.xml',data:te2.encode(wb)},{name:'xl/_rels/workbook.xml.rels',data:te2.encode(wbr)},{name:'xl/styles.xml',data:te2.encode(sty)},...files]);
 }
 
 
-/* ============ Integration Path ============ */
-const REV='Rev 0';
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ===== Integration Path Rev 1 · core helpers ===== */
+const REV='Rev 1';
 const $=id=>document.getElementById(id);
-const collator=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
-let WB=null, FILENAME='', R=null; // WB = {order:[names], grids:{name:grid}}
-
-function cellStr(v){if(v==null)return'';if(typeof v==='number')return Number.isInteger(v)?String(v):String(v);return String(v).trim()}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const days=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const TODAY=iso(new Date());
+const nowStamp=()=>{const d=new Date();return iso(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtD=s=>s?pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'—';
+const fmtDY=s=>s?pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
+const fmtT=s=>{if(!s)return'never';const d=pd(s);if(s.length>10){const [h,m]=s.slice(11,16).split(':');d.setHours(+h,+m)}return d.toLocaleString(undefined,{month:'short',day:'numeric',...(s.length>10?{hour:'2-digit',minute:'2-digit'}:{})})};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const both=(a,b)=>`${a.toLocaleString()} of ${b.toLocaleString()} (${pct(a,b)}%)`;
+const cellStr=v=>v==null?'':String(v).trim();
+const norm=t=>String(t??'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^0+/,'');
+const parseNum=v=>String(v||'').split(/\s+-\s+/)[0].trim();
+const uniq=a=>[...new Set(a)];
+const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+/* SWBS: tolerant key (420.1 = 420.10, 436 = 436.00) and display form 420.10 */
 function swbsKey(v){const s=cellStr(v);const m=/^\s*(\d+)(?:\s*[.\-\/_ ]\s*(\d+))?/.exec(s);if(!m)return null;let maj=m[1],min=m[2];
-  if(min!=null)return maj+(min.length<2?min.padEnd(2,'0'):min); // 420.1 = 420.10, 431-01 = 43101
-  if(maj.length<=3)return maj.padStart(3,'0')+'00'; // 436 = 436.00
-  return maj}
-function normSwbs(v){const s=cellStr(v);return swbsKey(s)||s}
-function splitList(v){return cellStr(v).split(/[,;\n\r\t]+|\s{2,}/).map(x=>x.trim()).filter(Boolean)}
-function hdr(grid){return (grid[0]||[]).map(x=>cellStr(x).toLowerCase())}
-function findCol(h,tests,def){for(const t of tests){const i=h.findIndex(x=>t.test(x));if(i>=0)return i}return def}
-
-function findSheets(names){
-  const low=names.map(n=>n.toLowerCase());
-  const pick=(re,not,def)=>{const i=low.findIndex(n=>re.test(n)&&!(not&&not.test(n)));return i>=0?names[i]:names[def]};
-  return {sys:pick(/system/,/interface/,0),ha:pick(/assembl/,null,1),itf:pick(/interface/,null,2)};
-}
-
-function compute(){
-  const sh=findSheets(WB.order);const warn=[];
-  if(!sh.sys||!sh.ha||!sh.itf)throw new Error('The workbook needs three tabs: Systems, Higher Assemblies and Interfaces.');
-  // systems
-  const gS=WB.grids[sh.sys]||[],hS=hdr(gS);
-  const cNum=findCol(hS,[/swbs|swibs|number|no\b|#/],0),cName=findCol(hS,[/name|title|desc/],1);
-  const sys=new Map(),byName=new Map();
-  for(let i=1;i<gS.length;i++){const g=gS[i];if(!g)continue;const n=normSwbs(g[cNum]);if(!n)continue;const nm=cellStr(g[cName]);
-    if(sys.has(n))warn.push(`Systems row ${i+1}: SWBS ${n} is listed twice.`);sys.set(n,nm);if(nm)byName.set(nm.toLowerCase(),n)}
-  // higher assemblies
-  const gH=WB.grids[sh.ha]||[],hH=hdr(gH);
-  const cHA=findCol(hH,[/higher|assembl|rack|console/],0);
-  const cInv=findCol(hH,[/involv|swbs|swibs|system/],cHA===0?1:0);
-  const haBy=new Map(); // swbs -> Set(ha)
-  const haAll=new Map(); // ha -> Set(swbs)
-  for(let i=1;i<gH.length;i++){const g=gH[i];if(!g)continue;const ha=cellStr(g[cHA]);const list=splitList(g[cInv]).map(normSwbs);
-    if(!ha&&!list.length)continue;
-    if(!ha){warn.push(`Higher Assemblies row ${i+1}: SWBS listed with no higher assembly.`);continue}
-    if(!haAll.has(ha))haAll.set(ha,new Set());
-    if(!list.length)warn.push(`Higher Assemblies row ${i+1}: ${ha} has no involved SWBS.`);
-    for(const s of list){haAll.get(ha).add(s);if(!haBy.has(s))haBy.set(s,new Set());haBy.get(s).add(ha);
-      if(sys.size&&!sys.has(s))warn.push(`Higher Assemblies row ${i+1}: SWBS ${s} (in ${ha}) is not on the Systems tab.`)}}
-  // interfaces (order kept exactly)
-  const gI=WB.grids[sh.itf]||[],hI=hdr(gI);
-  const cA=findCol(hI,[/system\s*a\b|^a$|\ba\b/],0),cB=findCol(hI,[/system\s*b\b|^b$|\bb\b/],1);
-  const cOut=findCol(hI,[/higher|assembl/],2);
-  const resolve=(v,row,label)=>{const s=cellStr(v);if(!s)return'';let n=swbsKey(s)||byName.get(s.toLowerCase())||s;
-    if(sys.size&&!sys.has(n))warn.push(`Interfaces row ${row}: ${label} "${s}" is not on the Systems tab.`);return n};
-  const rows=[];let last=0;for(let i=1;i<gI.length;i++)if(gI[i]&&gI[i].some((v,j)=>j!==cOut&&cellStr(v)))last=i;
-  for(let i=1;i<=last;i++){const g=gI[i]||[];const a=resolve(g[cA],i+1,'System A'),b=resolve(g[cB],i+1,'System B');
-    const set=new Set();for(const s of [a,b])if(s&&haBy.has(s))for(const h of haBy.get(s))set.add(h);
-    const list=[...set].sort(collator.compare);
-    rows.push({r:i,a,b,aRaw:cellStr(g[cA]),bRaw:cellStr(g[cB]),list,out:list.join(', ')})}
-  return {sh,cOut,sys,haAll,rows,warn};
-}
-
-function rebuild(){
-  // same workbook back: every tab, every cell, only column 3 of Interfaces filled
-  const sheets=WB.order.map(name=>{
-    const grid=(WB.grids[name]||[]).map(r=>r?r.slice():[]);
-    if(name===R.sh.itf){if(!grid[0])grid[0]=[];if(!cellStr(grid[0][R.cOut]))grid[0][R.cOut]='Higher Assemblies';
-      for(const x of R.rows){if(!grid[x.r])grid[x.r]=[];grid[x.r][R.cOut]=x.out||null}}
-    const w=Math.max(1,...grid.map(r=>r.length));const head=grid[0]||[];
-    const cols=[];for(let j=0;j<w;j++){const h=head[j]==null?'':head[j];
-      let mx=String(h).length;for(const r of grid)if(r&&r[j]!=null)mx=Math.max(mx,String(r[j]).length);
-      cols.push({h,w:Math.min(80,Math.max(10,mx+2)),t:'g'})}
-    const rows=[];for(let i=1;i<grid.length;i++){const r=grid[i]||[];const o=[];for(let j=0;j<w;j++)o.push(r[j]??null);rows.push(o)}
-    return {name,cols,rows};
-  });
-  return writeXlsx(sheets);
-}
-
-function templateBlob(){
-  return writeXlsx([
-    {name:'Systems',cols:[{h:'SWBS',w:12,t:'s'},{h:'System Name',w:40,t:'s'}],rows:[]},
-    {name:'Higher Assemblies',cols:[{h:'Higher Assembly',w:24,t:'s'},{h:'Involved SWBS',w:50,t:'s'}],rows:[]},
-    {name:'Interfaces',cols:[{h:'System A',w:14,t:'s'},{h:'System B',w:14,t:'s'},{h:'Higher Assemblies',w:60,t:'s'}],rows:[]}
-  ]);
-}
-
+  if(min!=null)return maj+(min.length<2?min.padEnd(2,'0'):min);if(maj.length<=3)return maj.padStart(3,'0')+'00';return maj}
+const swbsShow=k=>k&&k.length>=5?k.slice(0,3)+'.'+k.slice(3):k||'';
+const swFromTag=t=>{const m=/^\s*(\d{3}\s*[.\-_ ]\s*\d{1,3})/.exec(String(t||''));return m?swbsKey(m[1]):null};
+/* dates from Excel: serial numbers, ISO, M/D/YY(YY), "Mon 12/1/26 8:00 AM", "December 1, 2026"; NA/blank -> null */
+function parseDate(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'&&isFinite(v)){if(v<20000||v>80000)return null;const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
+  let s=String(v).trim();if(!s||/^(na|n\/a|-|none|tbd)$/i.test(s))return null;
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);if(m)return iso(new Date(+m[1],+m[2]-1,+m[3]));
+  s=s.replace(/^[A-Za-z]{3}\s+/,'');
+  m=/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s);if(m){let y=+m[3];if(y<100)y+=2000;return iso(new Date(y,+m[1]-1,+m[2]))}
+  const t=Date.parse(s);if(!isNaN(t))return iso(new Date(t));return null}
+const serial=s=>s?Math.round((pd(s)-new Date(1970,0,1))/864e5):null; // days since 1970 for writeXlsx 'd'
+function pctNum(v){if(v==null||v==='')return null;if(typeof v==='number')return v<=1&&v>0&&!Number.isInteger(v)?Math.round(v*100):Math.round(v);const m=/(\d+(?:\.\d+)?)/.exec(String(v));return m?Math.round(+m[1]):null}
+function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',ms||3200)}
+/* downloads: artifact capability if present, else a normal browser download */
 let DLAPI=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(a=>{DLAPI=a}).catch(()=>{})}catch(e){}
-async function save(blob,name){if(DLAPI){try{await DLAPI.save({filename:name,data:blob});return true}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save: '+((e&&e.message)||(e&&e.code)||'unknown'));return false}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true}
-function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
-
-async function openFile(f){
-  $('startErr').textContent='';
-  try{
-    const buf=await f.arrayBuffer();const grids=await readXlsx(buf);
-    WB={order:Object.keys(grids),grids};FILENAME=f.name.replace(/\.xlsx$/i,'');
-    R=compute();show();
-  }catch(e){console.error(e);$('startErr').textContent=e.message||String(e);if($('app').style.display==='block')toast(e.message||String(e))}
-}
-
-function show(){
-  $('start').style.display='none';$('app').style.display='block';
-  $('planName').textContent=FILENAME+'.xlsx';
-  const none=R.rows.filter(x=>(x.a||x.b)&&!x.list.length).length;
-  const variety=new Set(R.rows.map(x=>x.out).filter(Boolean)).size;
-  $('kpis').innerHTML=[
-    ['Interfaces',R.rows.length,'rows, in your order'],
-    ['Systems',R.sys.size,'on the Systems tab'],
-    ['Higher assemblies',R.haAll.size,'racks and consoles listed'],
-    ['Distinct lists',variety,'different column 3 values'],
-    ['No match',none,none?'rows with no higher assembly':'every row matched']
-  ].map(([l,v,d],i)=>`<div class="kpi"><div class="l">${l}</div><div class="v${i===4&&none?' late':''}">${v}</div><div class="d">${d}</div></div>`).join('');
-  const w=R.warn;$('warn').innerHTML=w.length?`<details${w.length<6?' open':''}><summary><b class="warnt">${w.length} thing${w.length>1?'s':''} to check</b> <span class="note">(the results are still made)</span></summary><ul class="tight">${w.slice(0,300).map(x=>`<li>${esc(x)}</li>`).join('')}${w.length>300?`<li>… and ${w.length-300} more</li>`:''}</ul></details>`:'<span class="goodt">✓ All SWBS numbers found on the Systems tab.</span>';
-  renderTable();
-}
-function nm(n){return R.sys.get(n)||''}
-function renderTable(){
-  const q=$('q').value.trim().toLowerCase();
-  const rows=R.rows.filter(x=>!q||[x.a,x.b,nm(x.a),nm(x.b),x.out].join(' ').toLowerCase().includes(q));
-  $('count').textContent=q?`${rows.length} of ${R.rows.length} rows`:`${R.rows.length} rows`;
-  $('tbody').innerHTML=rows.map(x=>{const blank=!x.a&&!x.b;
-    return `<tr><td class="num">${x.r+1}</td><td class="nw"><b>${esc(x.aRaw)}</b><div class="sub">${esc(nm(x.a))}</div></td><td class="nw"><b>${esc(x.bRaw)}</b><div class="sub">${esc(nm(x.b))}</div></td><td>${blank?'<span class="note">blank row (kept)</span>':x.list.length?x.list.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'<span class="late">None found</span>'}</td></tr>`}).join('')||`<tr><td colspan="4"><div class="empty">No rows match.</div></td></tr>`;
-}
-
-function theme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('integrationpath.theme',t)}catch(e){}}
-(function init(){
-  try{const t=localStorage.getItem('integrationpath.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
-  $('rev0').textContent=REV;$('rev').textContent=REV;
-  const pick=()=>{$('file').value='';$('file').click()};
-  $('pick').onclick=pick;$('load').onclick=pick;
-  $('file').onchange=e=>{const f=e.target.files[0];if(f)openFile(f)};
-  $('tpl').onclick=$('tpl2').onclick=()=>save(templateBlob(),'Integration Path - Template.xlsx');
-  $('dl').onclick=async()=>{if(await save(rebuild(),`${FILENAME} - completed ${today()}.xlsx`))toast('Completed workbook downloaded')};
-  $('q').oninput=renderTable;
-  $('theme').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');theme(cur==='dark'?'light':'dark')};
-  const d=$('drop');['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));
-  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));
-  d.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)openFile(f)});
-  document.addEventListener('dragover',e=>e.preventDefault());
-  document.addEventListener('drop',e=>{e.preventDefault();if($('app').style.display==='block'){const f=e.dataTransfer.files[0];if(f)openFile(f)}});
+async function save(blob,name){if(DLAPI){try{await DLAPI.save({filename:name,data:blob});toast('Downloaded');return}catch(e){toast('Save cancelled');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Downloaded: '+name)}
+/* small modal helper (one at a time) */
+function modal(title,html,onOpen,wide){const d=$('dlg');$('dlgTitle').textContent=title;$('dlgBody').innerHTML=html;d.classList.toggle('wide',!!wide);if(!d.open)d.showModal();onOpen&&onOpen($('dlgBody'));return d}
+function closeModal(){const d=$('dlg');if(d.open)d.close()}
+function confirmBox(title,html,okLabel){return new Promise(res=>{modal(title,html+`<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="cbNo">Cancel</button><button class="btn fill" id="cbOk">${esc(okLabel||'OK')}</button></div>`,b=>{$('cbNo').onclick=()=>{closeModal();res(false)};$('cbOk').onclick=()=>{closeModal();res(true)}})})}
+/* ===== file access: the browser's own file picker; only file locations (handles) are remembered, never data ===== */
+const FS=(()=>{
+  const mock=window.__IP_MOCK_FS||null; // test hook only
+  const XL={description:'Excel workbook',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}};
+  const supported=!!(mock||window.showOpenFilePicker);
+  async function pick(){if(mock)return mock.pick();const [h]=await window.showOpenFilePicker({types:[XL],multiple:false});return h}
+  async function create(name){if(mock)return mock.create(name);return window.showSaveFilePicker({suggestedName:name,types:[XL]})}
+  async function pickDir(){if(mock)return mock.pickDir();return window.showDirectoryPicker({mode:'readwrite'})}
+  async function read(h){if(mock)return mock.read(h);const f=await h.getFile();return {buf:await f.arrayBuffer(),name:f.name,modified:f.lastModified}}
+  async function write(h,blob){if(mock)return mock.write(h,blob);const w=await h.createWritable();await w.write(blob);await w.close()}
+  async function writeIn(dir,name,blob){if(mock)return mock.writeIn(dir,name,blob);const h=await dir.getFileHandle(name,{create:true});await write(h,blob)}
+  async function list(dir){if(mock)return mock.list(dir);const out=[];for await(const [n,h] of dir.entries())if(h.kind==='file')out.push(n);return out}
+  async function remove(dir,name){if(mock)return mock.remove(dir,name);return dir.removeEntry(name)}
+  async function perm(h,mode,ask){if(mock)return 'granted';if(!h||!h.queryPermission)return 'denied';const o={mode};let p=await h.queryPermission(o);if(p!=='granted'&&ask)p=await h.requestPermission(o);return p}
+  return {supported,pick,create,pickDir,read,write,writeIn,list,remove,perm,isMock:!!mock};
 })();
-
+/* handle store (IndexedDB): file locations only */
+const HS=(()=>{
+  let dbp=null;const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('integration-path',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=async(mode,fn)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction('h',mode);const s=t.objectStore('h');const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+  return {get:async k=>{try{return await tx('readonly',s=>s.get(k))}catch(e){return null}},set:async(k,v)=>{try{await tx('readwrite',s=>s.put(v,k))}catch(e){}},del:async k=>{try{await tx('readwrite',s=>s.delete(k))}catch(e){}},
+    clear:async()=>{try{await tx('readwrite',s=>s.clear())}catch(e){}}};
+})();
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+/* ===== the history file: one Excel workbook on SharePoint, written only by the owner ===== */
+const MARK='INTEGRATION PATH HISTORY';
+function newHistory(){return {ver:1,created:nowStamp(),
+  settings:{recvPct:20,viewerTabs:{week:false,lab:false},backup:{freq:'weekly',keep:12,last:null,dir:''},maps:{},files:{}},
+  log:[],eq:{},cab:{},defs:{segs:[],swbs:{},tags:{},racks:[]},prj:null,ovr:{},owners:{},flags:{},notes:[]}}
+const J=v=>JSON.stringify(v);const P=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
+function histLog(H,ev,src,key,field,old,nu,det,t){H.log.push({t:t||nowStamp(),ev,src:src||'',key:key||'',field:field||'',old:old??'',nu:nu??'',det:det||''})}
+function histBlob(H){
+  const S=(name,cols,rows)=>({name,cols:cols.map(c=>typeof c==='string'?{h:c,w:18,t:'s'}:c),rows});
+  return writeXlsx([
+    S('Read me',[{h:MARK,w:110,t:'s'}],[[`Version ${H.ver} · created ${H.created} · written by Integration Path ${REV}`],['This file is written by the app. Open it read-only in Excel; do not edit it.'],['Log: every change, sync, file swap, override, owner change, note and backup, with its date and time.'],['Equipment, Cables, Def … and Project: the latest state, so viewers see everything without the source files.'],['Settings: column setup, status words, credit rule, viewer tabs and backup settings.']]),
+    S('Log',[{h:'When',w:17,t:'s'},{h:'Event',w:16,t:'s'},{h:'Source',w:13,t:'s'},{h:'Item',w:22,t:'s'},{h:'Field',w:12,t:'s'},{h:'Old',w:16,t:'s'},{h:'New',w:16,t:'s'},{h:'Detail',w:60,t:'s'}],H.log.map(r=>[r.t,r.ev,r.src,r.key,r.field,String(r.old),String(r.nu),r.det])),
+    S('Equipment',['Tag','Tag name','SWBS','Status (as in the list)','Status'],Object.values(H.eq).map(e=>[e.tag,e.name,e.swbs,e.raw,e.st])),
+    S('Cables',['Cable','End A tag','End B tag','End A done','End B done','Status (as in the list)'],Object.values(H.cab).map(c=>[c.id,c.a,c.b,c.dA?'yes':'no',c.dB?'yes':'no',c.raw||''])),
+    S('Def Segments',['Segment number','Segment name','SWBS starting with'],H.defs.segs.map(s=>[s.key,s.name,s.prefixes.join(', ')])),
+    S('Def SWBS',['SWBS','Description','Owner engineer'],Object.entries(H.defs.swbs).map(([k,v])=>[swbsShow(k),v.name,v.owner])),
+    S('Def Tags',['Tag','Description','SWBS'],Object.entries(H.defs.tags).map(([k,v])=>[k,v.name,v.swbs?swbsShow(v.swbs):''])),
+    S('Def Racks',['Rack or console tag','Equipment tag'],H.defs.racks),
+    S('Project',['Row','ID','Name','Tag','Start','Finish','Baseline finish','Actual start','Actual finish','% complete'],(H.prj?H.prj.tasks:[]).map(t=>[t.row,t.id,t.name,t.tag||'',t.start||'',t.finish||'',t.bfinish||'',t.as||'',t.af||'',t.pc??''])),
+    S('Overrides',['Flag','Option','Value','Reason','Date','Label','Kind','Data'],Object.entries(H.ovr).map(([k,o])=>[k,o.opt,o.val??'',o.reason,o.date,o.label,o.kind,J(o.data)])),
+    S('Owners',['Flag','Owner'],Object.entries(H.owners)),
+    S('Flags',['Flag','First seen','Text'],Object.entries(H.flags).map(([k,f])=>[k,f.first,f.text])),
+    S('Notes',[{h:'When',w:17,t:'s'},{h:'Notes',w:100,t:'s'}],H.notes.map(n=>[n.t,n.text])),
+    S('Settings',[{h:'Key',w:20,t:'s'},{h:'Value',w:100,t:'s'}],[['created',H.created],['ver',String(H.ver)],['settings',J(H.settings)],['project',J(H.prj?{name:H.prj.name,loaded:H.prj.loaded,map:H.prj.map}:null)]])]);
+}
+async function histParse(buf){
+  const wb=await readXlsx(buf);const rm=wb['Read me'];
+  if(!rm||cellStr((rm[0]||[])[0])!==MARK)throw new Error('This is not an Integration Path history file.');
+  const rows=n=>(wb[n]||[]).slice(1).filter(r=>r&&r.some(v=>v!=null&&v!==''));const s=v=>cellStr(v);
+  const H=newHistory();const set=Object.fromEntries(rows('Settings').map(r=>[s(r[0]),s(r[1])]));
+  H.created=set.created||H.created;H.settings=Object.assign(H.settings,P(set.settings,{}));
+  H.log=rows('Log').map(r=>({t:s(r[0]),ev:s(r[1]),src:s(r[2]),key:s(r[3]),field:s(r[4]),old:s(r[5]),nu:s(r[6]),det:s(r[7])}));
+  rows('Equipment').forEach(r=>{H.eq[s(r[0])]={tag:s(r[0]),name:s(r[1]),swbs:s(r[2]),raw:s(r[3]),st:s(r[4])}});
+  rows('Cables').forEach(r=>{H.cab[s(r[0])]={id:s(r[0]),a:s(r[1]),b:s(r[2]),dA:s(r[3])==='yes',dB:s(r[4])==='yes',raw:s(r[5])}});
+  H.defs.segs=rows('Def Segments').map(r=>({key:s(r[0]),name:s(r[1]),prefixes:s(r[2]).split(/[,;\s]+/).filter(Boolean)}));
+  rows('Def SWBS').forEach(r=>{const k=swbsKey(r[0]);if(k)H.defs.swbs[k]={name:s(r[1]),owner:s(r[2])}});
+  rows('Def Tags').forEach(r=>{H.defs.tags[s(r[0])]={name:s(r[1]),swbs:swbsKey(r[2])}});
+  H.defs.racks=rows('Def Racks').map(r=>[s(r[0]),s(r[1])]);
+  const pj=P(set.project,null);if(pj){H.prj={...pj,tasks:rows('Project').map(r=>({row:+r[0],id:s(r[1]),name:s(r[2]),tag:s(r[3])||null,start:s(r[4])||null,finish:s(r[5])||null,bfinish:s(r[6])||null,as:s(r[7])||null,af:s(r[8])||null,pc:r[9]===''||r[9]==null?null:+r[9]}))}}
+  rows('Overrides').forEach(r=>{H.ovr[s(r[0])]={opt:s(r[1]),val:s(r[2])||null,reason:s(r[3]),date:s(r[4]),label:s(r[5]),kind:s(r[6]),data:P(s(r[7]),{})}});
+  rows('Owners').forEach(r=>{H.owners[s(r[0])]=s(r[1])});
+  rows('Flags').forEach(r=>{H.flags[s(r[0])]={first:s(r[1]),text:s(r[2])}});
+  H.notes=rows('Notes').map(r=>({t:s(r[0]),text:s(r[1])}));
+  return H;
+}
+/* ===== reading the source files: column setup (guess, then confirm once) and status words ===== */
+const FIELDS={
+  eq:[{k:'tag',label:'Tag number',req:1,re:[/^tag ?(no\.?|number|#|id)?$/,/tag.*(no|num|#|id)/,/equip.*(tag|no|num)/,/^tag/]},
+      {k:'name',label:'Tag name',req:0,re:[/tag.*name|^name$/,/desc|name/]},
+      {k:'swbs',label:'SWBS (optional: read from the tag if missing)',req:0,re:[/swbs/,/^system$/]},
+      {k:'status',label:'Status',req:1,re:[/^status$/,/status|state/]}],
+  cab:[{k:'id',label:'Cable number',req:1,re:[/cable.*(no|num|#|id)|^cable$/,/wire|^id$|^no\.?$|number/]},
+       {k:'a',label:'End A tag (from)',req:1,re:[/^(from|end ?a|source)( ?tag)?$/,/^from|end ?a/]},
+       {k:'b',label:'End B tag (to)',req:1,re:[/^(to|end ?b|dest(ination)?)( ?tag)?$/,/^to\b|end ?b/]},
+       {k:'status',label:'Status (once per cable)',req:0,mode:'cable',re:[/^(cable )?status$/,/^status|term.*status/]},
+       {k:'statusA',label:'End A status',req:0,mode:'end',re:[/(from|end ?a|a).*status|status.*(from|end ?a)/]},
+       {k:'statusB',label:'End B status',req:0,mode:'end',re:[/(to|end ?b|b).*status|status.*(to|end ?b)/]}],
+  prj:[{k:'id',label:'ID',req:0,re:[/^id$/,/unique id/]},{k:'name',label:'Task name',req:1,re:[/^(task )?name$/,/^task$|name/]},
+       {k:'start',label:'Start',req:0,re:[/^start$/,/^start/]},{k:'finish',label:'Finish',req:1,re:[/^finish$/,/^finish/]},
+       {k:'bfinish',label:'Baseline finish (optional: used for the plan line)',req:0,re:[/baseline ?finish/]},
+       {k:'as',label:'Actual start',req:1,re:[/actual ?start/]},{k:'af',label:'Actual finish',req:1,re:[/actual ?finish/]},
+       {k:'pc',label:'% Complete',req:1,re:[/^% ?complete$|percent complete/,/complete/]}]};
+const SRCNAME={defs:'Definitions workbook',eq:'Equipment list',cab:'Cable list',prj:'Project export'};
+const EQST=[['NS','Not started'],['REQ','Requested'],['RCV','Received (in the lab)'],['INS','Installed (powered up)'],['IGN','Not tracked (leave out)']];
+const EQRANK={NS:0,REQ:1,RCV:2,INS:3};const EQNAME=Object.fromEntries(EQST);
+const lc=v=>cellStr(v).toLowerCase();
+function guessCols(kind,hdr){const used=new Set(),cols={};
+  for(const f of FIELDS[kind]){for(const re of f.re){const i=hdr.findIndex((h,ix)=>h&&!used.has(ix)&&re.test(lc(h)));if(i>=0){cols[f.k]=cellStr(hdr[i]);used.add(i);break}}}
+  return cols}
+function guessLayout(kind,wb){let best={score:-1};
+  for(const [sheet,grid] of Object.entries(wb)){for(let r=0;r<Math.min(10,grid.length);r++){const hdr=(grid[r]||[]).map(cellStr);const cols=guessCols(kind,hdr);
+    const sc=Object.keys(cols).length+FIELDS[kind].filter(f=>f.req&&cols[f.k]).length;if(sc>best.score)best={score:sc,sheet,hdr:r,cols}}}
+  if(kind==='cab')best.mode=best.cols.statusA&&best.cols.statusB?'end':'cable';
+  return best}
+const guessEqWord=w=>{const s=w.toLowerCase();return /install|power|complete|done|commission/.test(s)?'INS':/wip|receiv|deliver|in lab|arriv|on ?site|progress/.test(s)?'RCV':/request|order|\bpo\b|purchas/.test(s)?'REQ':'NS'};
+const guessCabWord=w=>/termin|done|complete|connect|^yes$|^y$|finish/i.test(w)&&!/not|un/i.test(w);
+/* resolve a saved map against a workbook: column indexes, or what's missing */
+function resolveMap(kind,wb,map){
+  if(!map||!wb[map.sheet])return {miss:['the sheet "'+(map&&map.sheet||'?')+'"']};
+  const grid=wb[map.sheet];const hdr=(grid[map.hdr]||[]).map(cellStr);const ix={},miss=[];
+  for(const f of FIELDS[kind]){const h=map.cols[f.k];const needed=f.req||(kind==='cab'&&f.mode===map.mode&&(f.k!=='status'||map.mode==='cable'));
+    if(!h){if(needed)miss.push(f.label);continue}const i=hdr.indexOf(h);if(i<0){if(needed||h)miss.push(`"${h}"`);continue}ix[f.k]=i}
+  return {grid,ix,miss}}
+function parseSource(kind,wb,map){
+  if(kind==='defs')return parseDefs(wb);
+  const r=resolveMap(kind,wb,map);if(r.miss&&r.miss.length)return {miss:r.miss};
+  const {grid,ix}=r;const body=grid.slice(map.hdr+1).map((row,i)=>({row:row||[],n:map.hdr+2+i})).filter(x=>x.row.some(v=>v!=null&&v!==''));
+  const g=(row,k)=>ix[k]==null?null:row[ix[k]];const words=map.words||{};const unknown=new Set();const recs={};
+  if(kind==='eq'){for(const {row} of body){const tag=cellStr(g(row,'tag'));if(!tag)continue;const raw=cellStr(g(row,'status'));
+      if(!(raw in words))unknown.add(raw);const st=words[raw];if(st==='IGN')continue;
+      recs[tag]={tag,name:cellStr(g(row,'name')),swbs:swbsKey(g(row,'swbs'))||swFromTag(tag)||'',raw,st:st||'NS'}}}
+  else if(kind==='cab'){for(const {row} of body){const id=cellStr(g(row,'id'));if(!id)continue;const a=cellStr(g(row,'a')),b=cellStr(g(row,'b'));
+      const w=k=>{const raw=cellStr(g(row,k));if(!(raw in words))unknown.add(raw);return {raw,d:!!words[raw]}};
+      if(map.mode==='end'){const A=w('statusA'),B=w('statusB');recs[id]={id,a,b,dA:A.d,dB:B.d,raw:A.raw+' / '+B.raw}}
+      else{const S=w('status');recs[id]={id,a,b,dA:S.d,dB:S.d,raw:S.raw}}}}
+  else if(kind==='prj'){const tasks=[];for(const {row,n} of body){const name=cellStr(g(row,'name'));if(!name)continue;
+      tasks.push({row:n,id:cellStr(g(row,'id')),name,tag:null,start:parseDate(g(row,'start')),finish:parseDate(g(row,'finish')),bfinish:parseDate(g(row,'bfinish')),as:parseDate(g(row,'as')),af:parseDate(g(row,'af')),pc:pctNum(g(row,'pc'))})}
+    return {tasks,grid,ix}}
+  return {recs,unknown:[...unknown]};
+}
+function parseDefs(wb){
+  const need=['Segments','SWBS','Tags','Racks and consoles'];const miss=need.filter(n=>!wb[n]);if(miss.length)return {miss:miss.map(m=>`the "${m}" tab (use the definitions template)`)};
+  const rows=n=>wb[n].slice(1).filter(r=>r&&r.some(v=>v!=null&&v!=='')).filter(r=>!/^example\b/i.test(cellStr(r[1])));const s=cellStr;
+  const d={segs:rows('Segments').map(r=>({key:s(r[0]),name:s(r[1]),prefixes:(s(r[2])||s(r[0])).split(/[,;\s]+/).filter(Boolean)})),swbs:{},tags:{},racks:[]};
+  rows('SWBS').forEach(r=>{const k=swbsKey(r[0]);if(k)d.swbs[k]={name:s(r[1]),owner:s(r[2])}});
+  rows('Tags').forEach(r=>{if(s(r[0]))d.tags[s(r[0])]={name:s(r[1]),swbs:swbsKey(r[2])||swFromTag(r[0])}});
+  d.racks=wb['Racks and consoles'].slice(1).filter(r=>r&&s(r[0])&&s(r[1])&&!/^example/i.test(s(r[0]))).map(r=>[s(r[0]),s(r[1])]).filter(([a,b])=>!(a==='420.01-E0001'&&b==='420.01-E0002'));
+  return {defs:d};
+}
+/* the column setup dialog: shows the app's guesses; you confirm or correct once */
+function columnSetup(kind,wb,old){return new Promise(res=>{
+  const g=guessLayout(kind,wb);const fits=old&&wb[old.sheet]&&!resolveMap(kind,wb,old).miss.length;const m=fits?JSON.parse(JSON.stringify(old)):{sheet:g.sheet,hdr:g.hdr,cols:g.cols,mode:g.mode||null,words:(old&&old.words)||{}};
+  const draw=()=>{const grid=wb[m.sheet]||[];const hdr=(grid[m.hdr]||[]).map(cellStr).filter(Boolean);
+    const fields=FIELDS[kind].filter(f=>kind!=='cab'||!f.mode||f.mode===m.mode);
+    const sel=f=>`<select data-k="${f.k}"><option value="">${f.req?'— pick a column —':'(none)'}</option>${hdr.map(h=>`<option ${m.cols[f.k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select>`;
+    const r0=resolveMap(kind,wb,m);const prev=(r0.grid||[]).slice(m.hdr+1,m.hdr+4).filter(r=>r&&r.length);
+    $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">The app guessed which column holds each field. Check them, correct any that are wrong, and confirm. This is asked once, and again only if a header changes.</p>
+     <div class="ctrls"><label>Sheet<select id="csSheet">${Object.keys(wb).map(s=>`<option ${s===m.sheet?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Header row<select id="csHdr">${[...Array(10)].map((_,i)=>`<option value="${i}" ${i===m.hdr?'selected':''}>Row ${i+1}</option>`).join('')}</select></label></div>
+     ${kind==='cab'?`<fieldset class="fs"><legend>Is cable status recorded once per cable, or once per end?</legend><label class="chk"><input type="radio" name="csMode" value="cable" ${m.mode==='cable'?'checked':''}> Once per cable: a cable counts as done for both its tags</label><label class="chk"><input type="radio" name="csMode" value="end" ${m.mode==='end'?'checked':''}> Once per end: each tag counts only its own end</label></fieldset>`:''}
+     <table class="fixed"><tbody>${fields.map(f=>`<tr><td style="width:45%"><b>${esc(f.label)}</b>${f.req?' <span class="muted">(needed)</span>':''}</td><td>${sel(f)}</td></tr>`).join('')}</tbody></table>
+     ${prev.length&&r0.ix?`<h4>First rows, as the app reads them</h4><div class="scroll" style="max-height:160px"><table><thead><tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<th>${esc(f.label.split(' (')[0])}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<td>${esc(cellStr(r[r0.ix[f.k]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csCancel">Cancel</button><button class="btn fill" id="csNext">Next: status words</button></div>`;
+    $('csSheet').onchange=e=>{m.sheet=e.target.value;const gg=guessLayout(kind,{[m.sheet]:wb[m.sheet]});m.hdr=gg.hdr;m.cols=gg.cols;if(kind==='cab')m.mode=gg.mode;draw()};
+    $('csHdr').onchange=e=>{m.hdr=+e.target.value;const gg=guessCols(kind,(wb[m.sheet][m.hdr]||[]).map(cellStr));m.cols=gg;draw()};
+    document.querySelectorAll('#dlgBody input[name=csMode]').forEach(r=>r.onchange=()=>{m.mode=r.value;draw()});
+    document.querySelectorAll('#dlgBody select[data-k]').forEach(s=>s.onchange=()=>{m.cols[s.dataset.k]=s.value||undefined;if(!s.value)delete m.cols[s.dataset.k];draw()});
+    $('csCancel').onclick=()=>{closeModal();res(null)};
+    $('csNext').onclick=()=>{const r=resolveMap(kind,wb,m);if(r.miss.length){toast('Pick a column for: '+r.miss.join(', '));return}if(kind==='prj'){closeModal();res(m);return}words()};};
+  const words=()=>{const r=resolveMap(kind,wb,m);const cnt={};const ks=kind==='eq'?['status']:m.mode==='end'?['statusA','statusB']:['status'];
+    for(const row of r.grid.slice(m.hdr+1))if(row&&row.some(v=>v!=null&&v!=='')&&cellStr(row[r.ix[kind==='eq'?'tag':'id']]))for(const k of ks){const w=cellStr(row[r.ix[k]]);cnt[w]=(cnt[w]||0)+1}
+    const W=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);W.forEach(w=>{if(!(w in m.words))m.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});
+    $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">${kind==='eq'?'Say what each status word means. Installed means powered up.':'Say which status words mean the cable (or end) is done.'} New words that appear later are asked about once, never guessed.</p>
+     <table class="fixed"><thead><tr><th>Word in the list</th><th style="width:90px" class="n">Rows</th><th style="width:44%">Means</th></tr></thead><tbody>${W.map(w=>`<tr><td>${w?esc(w):'<span class="muted">(blank)</span>'}</td><td class="n">${both(cnt[w],Object.values(cnt).reduce((a,b)=>a+b,0))}</td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${m.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:`<select data-w="${esc(w)}"><option value="1" ${m.words[w]?'selected':''}>Done</option><option value="0" ${!m.words[w]?'selected':''}>Not done</option></select>`}</td></tr>`).join('')}</tbody></table>
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csBack">Back</button><button class="btn fill" id="csOk">Confirm</button></div>`;
+    document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{m.words[s.dataset.w]=kind==='eq'?s.value:s.value==='1'});
+    $('csBack').onclick=draw;$('csOk').onclick=()=>{closeModal();res(m)}};
+  modal(`Column setup · ${SRCNAME[kind]}`,'',()=>draw(),true);
+})}
+/* new status words met during a sync: asked once, never guessed */
+function askWords(kind,map,unknown){return new Promise(res=>{
+  unknown.forEach(w=>{if(!(w in map.words))map.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});
+  modal(`New status word${unknown.length>1?'s':''} · ${SRCNAME[kind]}`,`<p class="note" style="margin-top:0">The ${SRCNAME[kind].toLowerCase()} has ${unknown.length} status word${unknown.length>1?'s':''} the app hasn't seen before. Nothing from this file is synced until you say what ${unknown.length>1?'they mean':'it means'}.</p>
+   <table class="fixed"><tbody>${unknown.map(w=>`<tr><td><b>${w?esc(w):'(blank)'}</b></td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${map.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:`<select data-w="${esc(w)}"><option value="1" ${map.words[w]?'selected':''}>Done</option><option value="0" ${!map.words[w]?'selected':''}>Not done</option></select>`}</td></tr>`).join('')}</tbody></table>
+   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="awLater">Not now</button><button class="btn fill" id="awOk">Confirm</button></div>`,()=>{
+    document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{map.words[s.dataset.w]=kind==='eq'?s.value:s.value==='1'});
+    $('awLater').onclick=()=>{unknown.forEach(w=>delete map.words[w]);closeModal();res(false)};$('awOk').onclick=()=>{closeModal();res(true)}})})}
+/* ===== the model: statuses, dates, % complete and flags, rebuilt from the history ===== */
+let H=null,M=null;
+function buildModel(){
+  const m={tags:new Map(),segs:[],swbs:new Map(),cab:new Map(),tl:new Map(),ctl:new Map(),task:new Map(),tasks:[],flags:[],notes:{ready:[],open:[]},gaps:[],unsched:[],projOnly:[]};
+  const D=H.defs;const ovr=H.ovr;
+  // overrides on top of the tables (numbers only; checks read the raw tables)
+  const stOvr={},endOvr={},tagMap={};
+  for(const [k,o] of Object.entries(ovr)){const d=o.data||{};
+    if(o.kind==='cnr'){if(o.opt==='rcv')stOvr[d.tag]='RCV';else endOvr[d.cable+'|'+d.end]=false}
+    else if(o.kind==='pa'&&o.opt==='status')stOvr[d.tag]=o.val;
+    else if(o.kind==='miss'&&o.val)tagMap[d.tag]=o.val;}
+  m.stOvr=stOvr;m.endOvr=endOvr;m.tagMap=tagMap;
+  // segments (definitions) + any prefix not covered
+  const segOfPrefix={};D.segs.forEach(s=>{s.prefixes.forEach(p=>segOfPrefix[p]=s.key);m.segs.push({key:s.key,name:s.name,prefixes:s.prefixes})});
+  const segFor=sw=>{const p=(sw||'').slice(0,3);if(segOfPrefix[p])return segOfPrefix[p];if(!p)return '?';m.segs.push({key:p,name:'',prefixes:[p]});segOfPrefix[p]=p;return p};
+  // timelines from the log
+  for(const r of H.log){if(r.ev!=='start'&&r.ev!=='change')continue;const d=r.t.slice(0,10);
+    if(r.src==='equipment'&&r.field==='status'){if(!m.tl.has(r.key))m.tl.set(r.key,[]);m.tl.get(r.key).push([d,r.nu])}
+    else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')){const k=r.key+'|'+r.field[1];if(!m.ctl.has(k))m.ctl.set(k,[]);m.ctl.get(k).push([d,r.nu==='1'])}}
+  m.since=H.log.length?H.log[0].t.slice(0,10):TODAY;
+  // tags
+  for(const e of Object.values(H.eq)){const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
+    const t={tag:e.tag,name:dt.name||e.name||'',hasDef:!!(dt.name),swbs:sw,seg:segFor(sw),raw:e.st,st:stOvr[e.tag]||e.st,cab:[]};m.tags.set(e.tag,t);
+    if(!m.swbs.has(sw))m.swbs.set(sw,{key:sw,name:(D.swbs[sw]||{}).name||'',owner:(D.swbs[sw]||{}).owner||'',seg:t.seg})}
+  for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k))m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
+  // cables (ends remapped by overrides)
+  for(const c of Object.values(H.cab)){const a=tagMap[c.a]||c.a,b=tagMap[c.b]||c.b;const x={...c,a,b,rawA:c.a,rawB:c.b};m.cab.set(c.id,x);
+    [['A',a],['B',b]].forEach(([end,t])=>{const tt=m.tags.get(t);if(tt)tt.cab.push([c.id,end])})}
+  // Project tasks matched to tags by tag number found in the task name
+  if(H.prj){const idx=new Map([...m.tags.keys()].map(t=>[norm(t),t]));
+    for(const t of H.prj.tasks){const toks=(t.name.match(/\d{3}[.\-_ ]?\d{1,3}\s*-\s*[A-Za-z]*\d+[A-Za-z0-9]*/g)||[]);let hit=null,tagLike=null;
+      for(const k of toks){tagLike=tagLike||k.replace(/\s+/g,'');const n=norm(k);if(idx.has(n)){hit=idx.get(n);break}}
+      if(!hit){const n=norm(t.name);for(const [nt,tag] of idx)if(nt.length>6&&n.includes(nt)){hit=tag;break}}
+      t.tag=hit;m.tasks.push(t);if(hit){if(!m.task.has(hit))m.task.set(hit,t)}else if(tagLike)m.projOnly.push({...t,tagLike})}
+    for(const t of m.tags.keys())if(!m.task.has(t))m.unsched.push(t)}
+  M=m;computeDates();computeFlags();computeGaps();
+}
+const tagOf=t=>M.tags.get(t);
+function stAt(t,D){if(D>=TODAY)return t.st;const tl=M.tl.get(t.tag);if(!tl||!tl.length)return t.st;let v=null;for(const [d,s] of tl){if(d<=D)v=s;else break}return v||'NS'}
+function endDone(id,end,D){const ov=M.endOvr[id+'|'+end];if(ov===false)return false;const c=M.cab.get(id);if(D>=TODAY)return end==='A'?c.dA:c.dB;
+  const tl=M.ctl.get(id+'|'+end);if(!tl)return end==='A'?c.dA:c.dB;let v=false;for(const [d,x] of tl){if(d<=D)v=x;else break}return v}
+function cabShare(t,D){if(!t.cab.length)return null;let n=0;for(const [id,end] of t.cab)if(endDone(id,end,D))n++;return {done:n,total:t.cab.length}}
+function pctOf(t,D=TODAY){const s=stAt(t,D);if(s==='INS')return 100;if(s!=='RCV')return 0;const sh=cabShare(t,D);if(!sh)return H.settings.recvPct;
+  return H.settings.recvPct+(100-H.settings.recvPct)*sh.done/sh.total}
+function firstSeen(tag,test){const tl=M.tl.get(tag);if(!tl)return null;for(const [d,s] of tl)if(test(s))return d;return null}
+function computeDates(){
+  for(const t of M.tags.values()){const k=M.task.get(t.tag);
+    const fsR=firstSeen(t.tag,s=>EQRANK[s]>=2),fsI=firstSeen(t.tag,s=>s==='INS');
+    let allDone=null;const sh=cabShare(t,TODAY);if(sh&&sh.done===sh.total&&sh.total){allDone=M.since;for(const [id,end] of t.cab){const tl=M.ctl.get(id+'|'+end);if(tl){const f=tl.find(x=>x[1]);if(f&&f[0]>allDone)allDone=f[0]}}}
+    t.pct=pctOf(t);
+    t.rcv=k&&k.as?{d:k.as,tbc:false}:(EQRANK[t.st]>=2&&fsR?{d:fsR,tbc:true}:EQRANK[t.st]>=2?{d:M.since,tbc:true}:null);
+    const prop=[fsI,allDone].filter(Boolean).sort()[0]||null;
+    t.ins=k&&k.af?{d:k.af,tbc:false}:(t.pct>=100?{d:prop||M.since,tbc:true}:null);
+    t.fsR=fsR;t.fsI=prop;
+    if(t.pct>=100&&t.st!=='INS'&&sh&&sh.done===sh.total)M.notes.ready.push(t.tag);
+    if(t.st==='INS'&&sh&&sh.done<sh.total)M.notes.open.push(t.tag);}
+}
+const fixAt={eq:'Equipment list',cab:'Cable list',both:'Cable list or equipment list',prj:'Microsoft Project',defs:'Definitions workbook'};
+function computeFlags(){const F=[];const T=TODAY;const L=t=>labelTxt.tag(t);
+  const rawSt=t=>(H.eq[t]||{}).st;
+  for(const c of Object.values(H.cab)){
+    for(const [end,t] of [['A',c.a],['B',c.b]]){const e=H.eq[t];
+      if(!e){const cl=closestTag(t);F.push({k:`miss|${c.id}|${t}`,kind:'miss',tag:cl,src:'cab',what:`Cable ${c.id} ends on ${t}, which is not in the equipment list.${cl?' Closest match: '+L(cl):''}`,
+        rows:[['Cable list',`Cable ${c.id}, end ${end}`,t],['Equipment list','Closest tag',cl?L(cl):'(none)']],data:{cable:c.id,tag:t,closest:cl}});continue}
+      const done=end==='A'?c.dA:c.dB;if(done&&EQRANK[rawSt(t)]<2)F.push({k:`cnr|${c.id}|${t}`,kind:'cnr',tag:t,src:'both',what:`Cable ${c.id} is done at ${L(t)}, but that equipment isn't received`,
+        rows:[['Cable list',`Cable ${c.id}, end ${end}`,'Done'],['Equipment list','Status',EQNAME[rawSt(t)]]],data:{cable:c.id,tag:t,end}});}}
+  if(H.prj){for(const t of M.tags.values()){const k=M.task.get(t.tag);if(!k)continue;const rs=rawSt(t.tag);
+      if((k.af&&rs!=='INS'&&t.pct<100)||(k.as&&EQRANK[rs]<2))F.push({k:`pa|${t.tag}`,kind:'pa',tag:t.tag,src:'prj',what:`${L(t.tag)}: Microsoft Project shows it ${k.af?'finished '+fmtDY(k.af):'started '+fmtDY(k.as)}, but the equipment list says ${EQNAME[rs]}`,
+        rows:[['Microsoft Project','Actual start / finish',`${k.as?fmtDY(k.as):'NA'} / ${k.af?fmtDY(k.af):'NA'}`],['Equipment list','Status',EQNAME[rs]]],data:{tag:t.tag}});
+      const bad=[];if(k.as&&k.af&&k.af<k.as)bad.push('actual finish is before actual start');if(k.as&&k.as>T)bad.push('actual start is in the future');if(k.af&&k.af>T)bad.push('actual finish is in the future');
+      if(k.af&&t.fsI&&k.af>t.fsI&&t.fsI>M.since)bad.push(`actual finish is after the app first saw it complete (${fmtDY(t.fsI)})`);
+      if(k.as&&t.fsR&&k.as>t.fsR&&t.fsR>M.since)bad.push(`actual start is after the app first saw it received (${fmtDY(t.fsR)})`);
+      if(bad.length)F.push({k:`pd|${t.tag}`,kind:'pd',tag:t.tag,src:'prj',what:`${L(t.tag)}: Project date doesn't make sense: ${bad.join('; ')}`,
+        rows:[['Microsoft Project','Actual start',k.as?fmtDY(k.as):'NA'],['Microsoft Project','Actual finish',k.af?fmtDY(k.af):'NA'],['App','Suggested dates',`${t.fsR?fmtDY(t.fsR):'—'} / ${t.fsI?fmtDY(t.fsI):'—'}`]],data:{tag:t.tag}})}
+    for(const p of M.projOnly)F.push({k:`po|${p.tagLike}`,kind:'po',tag:null,src:'prj',swbs:swFromTag(p.tagLike),what:`Microsoft Project task "${p.name}" has no matching tag in the equipment list`,rows:[['Microsoft Project',`Task (row ${p.row})`,p.name],['Equipment list','Tag','(not found)']],data:{name:p.name}})}
+  for(const f of F){const t=f.tag&&M.tags.get(f.tag);f.swbs=f.swbs||(t?t.swbs:'');f.seg=t?t.seg:(f.swbs?(M.swbs.get(f.swbs)||{}).seg||'?':'?');
+    const fl=H.flags[f.k];f.first=fl?fl.first:TODAY;f.weeks=Math.floor(days(f.first,TODAY)/7);f.st=H.ovr[f.k]?'ov':'open';
+    f.owner=H.owners[f.k]||((M.swbs.get(f.swbs)||{}).owner)||'Unassigned'}
+  M.flags=F.sort((a,b)=>(a.st===b.st?0:a.st==='open'?-1:1)||b.weeks-a.weeks||natural(a.k,b.k));
+}
+function closestTag(t){let best=null,bd=1e9;const a=norm(t);for(const tag of M.tags.keys()){const b=norm(tag);let d=Math.abs(a.length-b.length);const L=Math.min(a.length,b.length);for(let i=0;i<L;i++)if(a[i]!==b[i])d++;if(d<bd){bd=d;best=tag}}return bd<=4?best:null}
+function computeGaps(){const g=[];for(const s of M.swbs.values())if(s.key&&!s.name)g.push(`SWBS ${swbsShow(s.key)} has no description`);
+  for(const t of M.tags.values()){if(!t.hasDef)g.push(`Tag ${t.tag} has no description in the definitions workbook${t.name?' (using the equipment list\'s name)':''}`);if(!(M.swbs.get(t.swbs)||{}).owner&&t.swbs)0}
+  for(const s of M.swbs.values())if(s.key&&!s.owner&&!s.empty)g.push(`SWBS ${swbsShow(s.key)} has no owner engineer`);
+  M.gaps=uniq(g)}
+/* overrides: options per kind */
+function ovOpts(f){switch(f.kind){
+  case 'cnr':return [{id:'rcv',label:'The equipment is received (checked in the lab)'},{id:'notdone',label:'The cable end is not done yet (checked in the lab)'}];
+  case 'miss':return [{id:'map',label:'This cable end is tag',input:'tag',def:f.data.closest||''}];
+  case 'pa':return [{id:'status',label:'The real status is',input:'status',def:'INS'}];
+  case 'pd':return [{id:'ok',label:"Project's date is right (checked)"}];
+  case 'po':return [{id:'ok',label:'Not equipment this app tracks'}];}return []}
+/* labels: number - description */
+const labelTxt={seg:k=>{const s=M.segs.find(x=>x.key===k);return s&&s.name?`${k} - ${s.name}`:k},sw:k=>{const s=M.swbs.get(k);return s&&s.name?`${swbsShow(k)} - ${s.name}`:swbsShow(k)},tag:t=>{const x=M.tags.get(t);return x&&x.name?`${t} - ${x.name}`:t}};
+const lbl=(no,ds)=>`<span class="lbl" title="${esc(ds?no+' - '+ds:no)}"><span class="no">${esc(no)}</span>${ds?`<span class="ds">&nbsp;- ${esc(ds)}</span>`:''}</span>`;
+const LB={seg:k=>{const s=M.segs.find(x=>x.key===k);return lbl(k,s&&s.name)},sw:k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name),tag:t=>lbl(t,(M.tags.get(t)||{}).name)};
+/* roll-ups */
+function rollup(tags,D=TODAY){const cnt={NS:0,REQ:0,RCV:0,INS:0};let ps=0;for(const t of tags){cnt[stAt(t,D)]=(cnt[stAt(t,D)]||0)+1;ps+=D===TODAY?t.pct:pctOf(t,D)}
+  return {n:tags.length,cnt,pct:tags.length?ps/tags.length:0}}
+function eventsIn(a,b){const out=[];for(const r of H.log){if(r.ev!=='change')continue;const d=r.t.slice(0,10);if(!(d>a&&d<=b))continue;
+  if(r.src==='equipment'&&r.field==='status'){const t=M.tags.get(r.key);out.push({kind:'eq',tag:r.key,seg:t?t.seg:'?',from:r.old,to:r.nu,date:d})}
+  else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')&&r.nu==='1'){const c=M.cab.get(r.key);const tag=c?(r.field==='dA'?c.a:c.b):'';const t=M.tags.get(tag);out.push({kind:'cab',tag:r.key,end:tag,seg:t?t.seg:'?',date:d})}}
+  return out.sort((x,y)=>y.date.localeCompare(x.date))}
+/* ===== session, syncing the live files into the history, saving, backups ===== */
+const SS={role:null,h:{},st:{},prjGrid:null,dirty:false,saveErr:null,confirmSwap:{},pending:{}};
+const KINDS=['defs','eq','cab'];
+async function readWb(h){const f=await FS.read(h);return {wb:await readXlsx(f.buf),name:f.name}}
+function srcState(kind,s,msg){SS.st[kind]={s,msg:msg||''}}
+/* compare a parsed file with what the history holds: changes, start lists, removals */
+function applySource(kind,recs,fileName){
+  const files=H.settings.files;const first=!(files[kind]&&files[kind].started);const t=nowStamp();let n=0;
+  if(kind==='defs'){const o=H.defs,d=recs;
+    const ch=(key,field,a,b)=>{if((a||'')!==(b||'')){histLog(H,'definitions','definitions',key,field,a||'',b||'','',t);n++}};
+    if(!first){d.segs.forEach(s=>{const p=o.segs.find(x=>x.key===s.key);ch(s.key,'segment',p&&p.name,s.name)});
+      for(const [k,v] of Object.entries(d.swbs)){const p=o.swbs[k]||{};ch(swbsShow(k),'description',p.name,v.name);ch(swbsShow(k),'owner',p.owner,v.owner)}
+      for(const [k,v] of Object.entries(d.tags)){const p=o.tags[k]||{};ch(k,'description',p.name,v.name)}
+      if(o.racks.length!==d.racks.length){histLog(H,'definitions','definitions','racks','rows',o.racks.length,d.racks.length,'',t);n++}}
+    else{histLog(H,'start list','definitions','','',''," ",`${d.segs.length} segments, ${Object.keys(d.swbs).length} SWBS, ${Object.keys(d.tags).length} tags, ${d.racks.length} rack rows`,t);}
+    H.defs=d;}
+  else if(kind==='eq'){const old=H.eq;
+    for(const [tag,e] of Object.entries(recs)){const p=old[tag];
+      if(!p){histLog(H,'start','equipment',tag,'status','',e.st,e.raw,t);if(!first)histLog(H,'added','equipment',tag,'','',e.st,e.name,t);n+=first?0:1;continue}
+      if(p.st!==e.st){histLog(H,'change','equipment',tag,'status',p.st,e.st,`${p.raw} → ${e.raw}`,t);n++}
+      if(p.name!==e.name){histLog(H,'change','equipment',tag,'name',p.name,e.name,'',t);n++}
+      if(p.swbs!==e.swbs){histLog(H,'change','equipment',tag,'swbs',swbsShow(p.swbs),swbsShow(e.swbs),'',t);n++}}
+    for(const tag of Object.keys(old))if(!recs[tag]){histLog(H,'removed','equipment',tag,'','',old[tag].st,'No longer in the equipment list',t);n++}
+    if(first)histLog(H,'start list','equipment','','','',Object.keys(recs).length,`${Object.keys(recs).length} tags`,t);
+    H.eq=recs;}
+  else if(kind==='cab'){const old=H.cab;
+    for(const [id,c] of Object.entries(recs)){const p=old[id];
+      if(!p){histLog(H,'start','cable',id,'dA','',c.dA?1:0,'',t);histLog(H,'start','cable',id,'dB','',c.dB?1:0,'',t);if(!first){histLog(H,'added','cable',id,'','',`${c.a} ↔ ${c.b}`,'',t);n++}continue}
+      if(p.dA!==c.dA){histLog(H,'change','cable',id,'dA',p.dA?1:0,c.dA?1:0,`end A ${c.a}`,t);n++}
+      if(p.dB!==c.dB){histLog(H,'change','cable',id,'dB',p.dB?1:0,c.dB?1:0,`end B ${c.b}`,t);n++}
+      if(p.a!==c.a||p.b!==c.b){histLog(H,'change','cable',id,'ends',`${p.a} ↔ ${p.b}`,`${c.a} ↔ ${c.b}`,'',t);n++}}
+    for(const id of Object.keys(old))if(!recs[id]){histLog(H,'removed','cable',id,'','',`${old[id].a} ↔ ${old[id].b}`,'No longer in the cable list',t);n++}
+    if(first)histLog(H,'start list','cable','','','',Object.keys(recs).length,`${Object.keys(recs).length} cables`,t);
+    H.cab=recs;}
+  files[kind]=Object.assign(files[kind]||{},{name:fileName,sync:t,started:true});
+  return n;
+}
+/* read one live file; returns false when it can't be synced yet (and says why) */
+async function syncOne(kind,opts={}){
+  const h=SS.h[kind];if(!h){srcState(kind,'none');return false}
+  let r;try{r=await readWb(h)}catch(e){srcState(kind,'missing',`Can't find ${SRCNAME[kind].toLowerCase()} (${(H.settings.files[kind]||{}).name||'file'}). It may have been moved or renamed.`);return false}
+  let map=H.settings.maps[kind];
+  if(kind!=='defs'&&!map){if(!opts.interactive){srcState(kind,'setup','Column setup is needed.');return false}map=await columnSetup(kind,r.wb,null);if(!map){srcState(kind,'setup','Column setup is needed.');return false}H.settings.maps[kind]=map;histLog(H,'setting','app',SRCNAME[kind],'column setup','','set')}
+  let p=parseSource(kind,r.wb,map);
+  if(p.miss){if(opts.interactive&&kind!=='defs'){const m2=await columnSetup(kind,r.wb,map);if(m2){H.settings.maps[kind]=map=m2;histLog(H,'setting','app',SRCNAME[kind],'column setup','','changed');p=parseSource(kind,r.wb,map)}}
+    if(p.miss){srcState(kind,'setup',`${kind==='defs'?"This doesn't look like the definitions template":"A column wasn't found"}: ${p.miss.join(', ')}. Nothing was synced from this file.`);return false}}
+  if(p.unknown&&p.unknown.length){const ok=opts.interactive?await askWords(kind,map,p.unknown):false;
+    if(!ok){srcState(kind,'words',`New status word${p.unknown.length>1?'s':''}: ${p.unknown.map(w=>'"'+(w||'(blank)')+'"').join(', ')}. Say what ${p.unknown.length>1?'they mean':'it means'} to sync this file.`);return false}
+    histLog(H,'setting','app',SRCNAME[kind],'status words','',p.unknown.join(', '));p=parseSource(kind,r.wb,map)}
+  // swap safeguard: a very different file is shown before it's synced
+  if(kind!=='defs'){const old=kind==='eq'?H.eq:H.cab;const ok=Object.keys(old).length;const nk=Object.keys(p.recs);
+    const added=nk.filter(k=>!old[k]).length,removed=Object.keys(old).filter(k=>!p.recs[k]).length;const fileChanged=(H.settings.files[kind]||{}).name&&(H.settings.files[kind]||{}).name!==r.name;
+    if(ok>=10&&(added+removed)/ok>0.3&&!SS.confirmSwap[kind]){
+      const yes=opts.interactive?await confirmBox(`Check before syncing · ${SRCNAME[kind]}`,`<p>This file looks very different from the last sync${fileChanged?` (it was <b>${esc(H.settings.files[kind].name)}</b>, now <b>${esc(r.name)}</b>)`:''}:</p><ul><li><b>${added.toLocaleString()}</b> ${kind==='eq'?'tags':'cables'} would be added (${pct(added,ok)}%)</li><li><b>${removed.toLocaleString()}</b> would be removed (${pct(removed,ok)}%)</li></ul><p class="note">If this is the right file, sync it and every difference is logged in the history. If not, cancel and choose the right file.</p>`,'Sync this file'):false;
+      if(!yes){srcState(kind,'swap',`Looks very different from the last sync (${added} added, ${removed} removed). Nothing was synced from this file.`);return false}SS.confirmSwap[kind]=true}
+    if(fileChanged)histLog(H,'file swap','app',SRCNAME[kind],'file',H.settings.files[kind].name,r.name)}
+  const n=applySource(kind,kind==='defs'?p.defs:p.recs,r.name);srcState(kind,'ok',`${n} change${n===1?'':'s'}`);return n}
+async function syncAll(interactive){const res={};for(const k of KINDS)res[k]=await syncOne(k,{interactive});
+  const parts=KINDS.filter(k=>SS.st[k].s==='ok').map(k=>`${SRCNAME[k]}: ${res[k]} change${res[k]===1?'':'s'}`);if(parts.length)histLog(H,'sync','app','','','','',parts.join('; '));
+  buildModel();trackFlags();return res}
+/* flags: first-seen dates, and resolved when they go away (tables corrected) */
+function trackFlags(){const now=new Set(M.flags.map(f=>f.k));
+  for(const f of M.flags)if(!H.flags[f.k])H.flags[f.k]={first:TODAY,text:f.what};
+  for(const k of Object.keys(H.flags))if(!now.has(k)){histLog(H,'flag resolved','app',k,'','',H.owners[k]||'',H.flags[k].text);delete H.flags[k];delete H.ovr[k];delete H.owners[k]}
+  buildModel()}
+/* save: the whole history file is rewritten (owner only) */
+async function saveHistory(){if(SS.role!=='owner')return false;if(!SS.h.hist)return false;
+  try{await FS.write(SS.h.hist,histBlob(H));SS.saveErr=null;SS.dirty=false;renderBanner();return true}
+  catch(e){SS.saveErr="Couldn't save the history file. If it's open in Excel, close it, then press Retry.";SS.dirty=true;renderBanner();return false}}
+/* backups: a dated copy into the backup folder, oldest removed beyond the number to keep */
+const isoWeek=s=>{const d=pd(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-'+Math.ceil(((t-y)/864e5+1)/7)};
+function backupDue(){const b=H.settings.backup;if(!SS.h.dir)return false;if(!b.last)return true;
+  return b.freq==='daily'?b.last<TODAY:b.freq==='monthly'?b.last.slice(0,7)!==TODAY.slice(0,7):isoWeek(b.last)!==isoWeek(TODAY)}
+async function backupNow(){const b=H.settings.backup;if(!SS.h.dir){toast('Choose a backup folder first');return false}
+  try{if(await FS.perm(SS.h.dir,'readwrite',true)!=='granted')throw 0;
+    const name=`Integration Path - History backup ${TODAY}.xlsx`;b.last=TODAY;histLog(H,'backup','app','','','',name,`Keeping ${b.keep}`);
+    const blob=histBlob(H);await FS.writeIn(SS.h.dir,name,blob);
+    const all=(await FS.list(SS.h.dir)).filter(n=>/^Integration Path - History backup \d{4}-\d{2}-\d{2}\.xlsx$/.test(n)).sort();
+    for(const n of all.slice(0,Math.max(0,all.length-b.keep)))await FS.remove(SS.h.dir,n);
+    SS.backupErr=null;await saveHistory();return true}
+  catch(e){SS.backupErr="Can't reach the backup folder. Choose it again in Settings → Data files.";renderBanner();return false}}
+/* ===== shell: setup, the one-click permission screen, header, banner, settings ===== */
+const OWNER=()=>SS.role==='owner';
+const S={tab:null,dSegs:new Set(),path:[],hideDone:true,wFrom:null,wTo:null,asOf:TODAY,open:new Set(['lab']),sort:'swbs',hideLab:true,dmode:'ha',dpick:new Set()};
+const ALLTABS=[['dash','Dashboard'],['week','This Week'],['lab','Lab Status'],['sched','Schedule Update'],['defs','Definitions']];
+function tabsFor(){if(OWNER())return ALLTABS;const v=H.settings.viewerTabs||{};return ALLTABS.filter(([k])=>k==='dash'||(k==='week'&&v.week)||(k==='lab'&&v.lab))}
+function show(id){['v-gate','v-setup','v-msg',...ALLTABS.map(t=>'v-'+t[0])].forEach(x=>$(x).hidden=x!==id)}
+function renderShell(){const inApp=!!(H&&M&&SS.role);$('nav').hidden=!inApp;['bSet','trust','role'].forEach(i=>$(i).hidden=!inApp);
+  if(!inApp)return;fillTagList();$('role').textContent=OWNER()?'Owner':'Viewing · read-only';$('role').className='role '+SS.role;
+  const T=tabsFor();if(!T.some(t=>t[0]===S.tab))S.tab=OWNER()?'week':'dash';
+  $('nav').innerHTML=T.map(([k,l])=>`<button class="tab" role="tab" id="t-${k}" aria-selected="${k===S.tab}">${l}</button>`).join('');$('nav').hidden=T.length<2;
+  T.forEach(([k])=>$('t-'+k).onclick=()=>{S.tab=k;lsSet('ip.tab',k);renderTab()});renderTrust();renderBanner();renderTab()}
+function renderTab(){document.querySelectorAll('#nav .tab').forEach(b=>b.setAttribute('aria-selected',b.id==='t-'+S.tab));show('v-'+S.tab);
+  ({dash:renderDash,week:renderWeek,lab:renderLab,sched:renderSched,defs:renderDefs})[S.tab]()}
+function refresh(){buildModel();renderShell()}
+/* trust line: latest sync and schedule loaded, amber after a week */
+function lastSync(){const f=H.settings.files;const ts=KINDS.map(k=>f[k]&&f[k].sync).filter(Boolean).sort();return ts.length?ts[ts.length-1]:null}
+function renderTrust(){const ls=lastSync(),pl=H.prj&&H.prj.loaded;const old=s=>!s||days(s,TODAY)>7;
+  $('trust').innerHTML=`<button class="syncb ${old(ls)?'old':''}" id="bSync" title="Latest sync of each file">${old(ls)?'⚠ ':''}Latest sync: ${fmtT(ls)}</button><button class="syncb ${old(pl)?'old':''}" id="bPrj" title="Last Microsoft Project export loaded">${old(pl)?'⚠ ':''}Schedule loaded: ${pl?fmtT(pl):'not yet'}</button>`;
+  $('bSync').onclick=()=>modal('Latest sync',`<p class="note" style="margin-top:0">${OWNER()?'Each time you open the app it reads the live files and records the time, even when nothing changed.':'You see the data as of the owner\'s latest sync. It moves each time the owner opens the app.'}</p><table><tbody>${KINDS.map(k=>{const f=H.settings.files[k];return `<tr><td><b>${SRCNAME[k]}</b></td><td>${f&&f.sync?fmtT(f.sync):'not connected'}</td><td class="mini">${f?esc(f.name||''):''}</td></tr>`}).join('')}</tbody></table>${old(ls)?'<p class="warnline">⚠ Older than a week: the data may be out of date.</p>':''}`);
+  $('bPrj').onclick=()=>modal('Schedule loaded',H.prj?`<p style="margin-top:0"><b>${esc(H.prj.name)}</b>, loaded ${fmtT(H.prj.loaded)} · ${H.prj.tasks.length} rows, ${M.task.size} matched to tags.</p>${old(pl)?'<p class="warnline">⚠ Older than a week: plan lines and the look-ahead may be out of date.</p>':''}`:`<p style="margin-top:0">No Microsoft Project export has been loaded yet.${OWNER()?' Load one in the Schedule Update tab.':''}</p>`)}
+/* banner: anything that needs the owner's attention, with the button to fix it */
+function renderBanner(){const b=$('banner');if(!H||!SS.role){b.innerHTML='';return}const items=[];
+  if(OWNER())for(const k of KINDS){const s=SS.st[k];if(!s||s.s==='ok'||s.s==='none')continue;
+    items.push(`<div class="bn"><b>${SRCNAME[k]}:</b> ${esc(s.msg)} <button class="btn sm" data-fix="${k}" data-how="${s.s}">${s.s==='missing'?'Find file':s.s==='setup'?(k==='defs'?'Choose file':'Column setup'):s.s==='words'?'Status words':'Review'}</button></div>`)}
+  if(SS.saveErr)items.push(`<div class="bn err">${esc(SS.saveErr)} <button class="btn sm" id="bnRetry">Retry</button></div>`);
+  if(SS.backupErr&&OWNER())items.push(`<div class="bn">${esc(SS.backupErr)}</div>`);
+  b.innerHTML=items.join('');
+  b.querySelectorAll('[data-fix]').forEach(x=>x.onclick=async()=>{const k=x.dataset.fix;if(x.dataset.how==='missing'||(k==='defs'&&x.dataset.how==='setup')){await connectFile(k)}else{if(x.dataset.how==='swap')SS.confirmSwap[k]=false;await syncOne(k,{interactive:true});buildModel();trackFlags();await saveHistory();refresh()}});
+  if($('bnRetry'))$('bnRetry').onclick=async()=>{if(await saveHistory())toast('Saved')}}
+/* connect or change one live file (owner) */
+async function connectFile(kind){let h;try{h=await FS.pick()}catch(e){return false}
+  let r;try{r=await readWb(h)}catch(e){toast("Couldn't read that file");return false}
+  if(kind==='defs'){const p=parseDefs(r.wb);if(p.miss){modal('Not the definitions template',`<p>${esc(SRCNAME.defs)} needs ${esc(p.miss.join(', '))}. Download the template from Settings and fill it in.</p>`);return false}}
+  else{const map=await columnSetup(kind,r.wb,H.settings.maps[kind]);if(!map)return false;H.settings.maps[kind]=map;histLog(H,'setting','app',SRCNAME[kind],'column setup','','set')}
+  const prev=SS.h[kind];SS.h[kind]=h;SS.confirmSwap[kind]=false;const ok=await syncOne(kind,{interactive:true});
+  if(ok===false&&SS.st[kind].s!=='ok'){SS.h[kind]=prev;toast('Not connected: '+SS.st[kind].msg,5000);return false}
+  await HS.set(kind,h);if(H.created&&SS.h.hist){buildModel();trackFlags();await saveHistory()}toast(`${SRCNAME[kind]} connected`);if(M&&SS.role)refresh();return true}
+/* first open on this PC: who are you */
+function renderSetup(step){S.setupStep=step||S.setupStep||'role';const st=S.setupStep;let h='';
+  const fileRow=(k,label,note)=>{const f=H&&H.settings.files[k];return `<div class="srow"><div><b>${label}</b><div class="mini">${note}</div>${f&&f.sync?`<span class="okf">✓ ${esc(f.name)}</span>`:''}</div><button class="btn sm" data-f="${k}">${f&&f.sync?'Change…':'Choose file…'}</button></div>`};
+  if(st==='role')h=`<h2 class="serif">Set up Integration Path</h2><p class="note">This page holds no data. It reads Excel files on your PC (synced from SharePoint through OneDrive). Setup is done once; after that, opening the app takes one "Allow" click.</p>
+    <div class="grid two"><button class="card pick" data-go="owner"><b>I'm the owner</b><span>I keep the definitions workbook and the history file. I can override flags, change owners, write meeting notes and run Schedule Update.</span></button>
+    <button class="card pick" data-go="viewer"><b>I'm viewing</b><span>I only need the owner's history file. Everything is read-only and as current as the owner's latest sync.</span></button></div>`;
+  else if(st==='owner')h=`<button class="btn sm" data-go="role">← Back</button><h2 class="serif">Owner setup</h2><div class="grid two"><button class="card pick" data-go="new"><b>Start new</b><span>First time. Connect at least one file; the app creates the history file. Add the others any time from Settings → Data files.</span></button>
+    <button class="card pick" data-go="cont"><b>Continue</b><span>You already have a history file, for example on a new PC. Pick it, then find the live files again.</span></button></div>`;
+  else if(st==='new')h=`<button class="btn sm" data-go="owner">← Back</button><h2 class="serif">Start new</h2>
+    <div class="srow"><div><b>Definitions template</b><div class="mini">Segment names, SWBS descriptions and their engineers, tag descriptions, and the equipment in each rack or console. Fill it in and keep it in your own folder.</div></div><button class="btn sm" id="tplDl">Download template</button></div>
+    ${fileRow('defs','Definitions workbook','Yours: you edit it in Excel.')}${fileRow('eq','Equipment list','Kept by its owner. The app only reads it.')}${fileRow('cab','Cable list','Kept by its owner. The app only reads it.')}
+    <p class="mini">Connect any one to start. Each file you add switches on more of the app.</p><button class="btn fill" id="sCreate" ${H&&KINDS.some(k=>H.settings.files[k]&&H.settings.files[k].sync)?'':'disabled'}>Create the history file and open</button>`;
+  else if(st==='cont')h=`<button class="btn sm" data-go="owner">← Back</button><h2 class="serif">Continue</h2>${SS.h.hist?`<p><span class="okf">✓ ${esc(SS.histName||'History file')}</span></p><p class="note">Find the live files on this PC (you can skip any and do it later):</p>${KINDS.map(k=>fileRow(k,SRCNAME[k],H.settings.files[k]?'Last used: '+esc(H.settings.files[k].name||''):'Not connected before.')).join('')}<button class="btn fill" id="sFinish">Open</button>`:`<div class="srow"><div><b>History file</b><div class="mini">Your existing Integration Path history file.</div></div><button class="btn sm fill" id="sHist">Choose file…</button></div>`}`;
+  else if(st==='viewer')h=`<button class="btn sm" data-go="role">← Back</button><h2 class="serif">Viewer setup</h2><div class="srow"><div><b>The owner's history file</b><div class="mini">Add it through your OneDrive shortcut. You need view access in SharePoint, and Edge or Chrome.</div></div><button class="btn sm fill" id="sHist">Choose file…</button></div>`;
+  $('v-setup').innerHTML=`<div class="setup">${h}</div>`;show('v-setup');renderShell();
+  document.querySelectorAll('#v-setup [data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='new'&&!H){H=newHistory();H.created=''}renderSetup(b.dataset.go)});
+  document.querySelectorAll('#v-setup [data-f]').forEach(b=>b.onclick=async()=>{await connectFile(b.dataset.f);renderSetup()});
+  if($('tplDl'))$('tplDl').onclick=exportTemplate;
+  if($('sCreate'))$('sCreate').onclick=async()=>{let h;try{h=await FS.create('Integration Path - History.xlsx')}catch(e){return}SS.h.hist=h;await HS.set('hist',h);H.created=nowStamp();
+    histLog(H,'created','app','','','','','History file created by Integration Path '+REV);SS.role='owner';lsSet('ip.role','owner');buildModel();trackFlags();if(await saveHistory()){toast('History file created')}S.tab='week';refresh()};
+  if($('sHist'))$('sHist').onclick=async()=>{let h;try{h=await FS.pick()}catch(e){return}try{const f=await FS.read(h);H=await histParse(f.buf);SS.histName=f.name}catch(e){modal('Not a history file',`<p>${esc(e.message||'That file could not be read.')} Pick the Integration Path history file.</p>`);return}
+    SS.h.hist=h;await HS.set('hist',h);if(st==='viewer'){SS.role='viewer';lsSet('ip.role','viewer');buildModel();S.tab='dash';refresh();toast('Set up as viewer: read-only')}else renderSetup('cont')};
+  if($('sFinish'))$('sFinish').onclick=async()=>{SS.role='owner';lsSet('ip.role','owner');await syncAll(true);await saveHistory();S.tab='week';refresh()}}
+/* later opens: one click so the browser can let the app read the files */
+async function openApp(ask){const role=SS.role;const need=role==='owner'?['hist',...KINDS,'dir']:['hist'];
+  for(const k of need){if(!SS.h[k])continue;const p=await FS.perm(SS.h[k],(k==='hist'&&role==='owner')||k==='dir'?'readwrite':'read',ask);if(p!=='granted'&&k==='hist')return false}
+  try{const f=await FS.read(SS.h.hist);H=await histParse(f.buf);SS.histName=f.name}catch(e){
+    $('v-msg').innerHTML=`<div class="setup"><h2 class="serif">Can't open the history file</h2><p>${esc(e.message&&/history/.test(e.message)?e.message:"It may have been moved, renamed or deleted. If it was deleted, OneDrive's recycle bin or version history can usually bring it back; your weekly backups are another option.")}</p><div class="row"><button class="btn fill" id="mFind">Find the history file</button><button class="btn" id="mRe">Run setup again</button></div></div>`;show('v-msg');
+    $('mFind').onclick=async()=>{let h;try{h=await FS.pick()}catch(e){return}SS.h.hist=h;await HS.set('hist',h);start()};$('mRe').onclick=resetSetup;return true}
+  if(role==='owner'){await syncAll(false);await saveHistory();if(backupDue())await backupNow()}else buildModel();
+  refresh();return true}
+async function resetSetup(){await HS.clear();lsSet('ip.role',null);SS.role=null;SS.h={};SS.st={};H=null;M=null;closeModal();renderSetup('role')}
+async function start(){
+  if(!FS.supported){$('v-msg').innerHTML=`<div class="setup"><h2 class="serif">Please open this in Edge or Chrome</h2><p>Integration Path reads and saves Excel files on your PC, which needs the file access that Edge and Chrome provide. Nothing is uploaded.</p></div>`;show('v-msg');return}
+  SS.role=lsGet('ip.role');if(SS.role!=='owner'&&SS.role!=='viewer')SS.role=null;
+  for(const k of ['hist',...KINDS,'dir']){const h=await HS.get(k);if(h)SS.h[k]=h}
+  if(!SS.role||!SS.h.hist){SS.role=null;renderSetup('role');return}
+  const t=lsGet('ip.tab');if(t)S.tab=t;
+  if(await openApp(false))return;
+  $('v-gate').innerHTML=`<div class="setup" style="text-align:center"><h2 class="serif">Integration Path</h2><p class="note">Your browser asks once per visit before the app can read ${SS.role==='owner'?'your files':'the history file'}.</p><button class="btn fill big" id="gOpen">Allow access and open</button><p class="mini" style="margin-top:16px">${SS.role==='owner'?'Owner':'Viewer'} on this PC · <button class="lnk" id="gRe">Run setup again</button></p></div>`;show('v-gate');
+  $('gOpen').onclick=async()=>{if(!(await openApp(true)))toast("The browser didn't allow access. Press the button again and choose Allow.")};$('gRe').onclick=resetSetup}
+/* settings (owner: data files, backup, viewer tabs, credit; viewer: history file only) */
+function settings(){const own=OWNER();const f=H.settings.files;const b=H.settings.backup;const stTxt=k=>{const s=SS.st[k];return !SS.h[k]?'<span class="muted">Not connected</span>':!s||s.s==='ok'?`<span class="okf">✓ synced ${fmtT(f[k]&&f[k].sync)}</span>`:`<b class="down">${esc(s.msg)}</b>`};
+  const html=own?`<h3>Data files</h3><table class="fixed"><tbody>${KINDS.map(k=>`<tr><td style="width:150px"><b>${SRCNAME[k]}</b><div class="mini">${esc((f[k]||{}).name||'')}</div></td><td>${stTxt(k)}</td><td style="width:210px;text-align:right"><button class="btn sm" data-ch="${k}">${!SS.h[k]?'Connect…':SS.st[k]&&SS.st[k].s==='missing'?'Find file…':'Change…'}</button>${k!=='defs'&&H.settings.maps[k]?` <button class="btn sm" data-cs="${k}">Columns</button>`:''}</td></tr>`).join('')}
+      <tr><td><b>History file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Written by this app. Open it read-only in Excel.</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr>
+      <tr><td><b>Project export</b><div class="mini">${esc(H.prj?H.prj.name:'')}</div></td><td class="mini">${H.prj?'Loaded '+fmtT(H.prj.loaded):'Loaded in the Schedule Update tab'}</td><td></td></tr></tbody></table>
+    <h3>Backups</h3><div class="ctrls"><label>Backup folder<span class="row"><span class="mini">${SS.h.dir?esc(SS.h.dir.name||'chosen'):'not chosen'}</span><button class="btn sm" id="bDir">${SS.h.dir?'Change…':'Choose…'}</button></span></label>
+      <label>How often<select id="bFreq">${['daily','weekly','monthly'].map(x=>`<option ${b.freq===x?'selected':''}>${x}</option>`).join('')}</select></label><label>How many to keep<input type="number" id="bKeep" min="1" max="52" value="${b.keep}" style="width:80px"></label>
+      <label>Last backup<span class="row"><span class="mini">${b.last?fmtDY(b.last):'none yet'}</span><button class="btn sm" id="bNow" ${SS.h.dir?'':'disabled'}>Back up now</button></span></label></div>
+    <h3>Viewers see</h3><label class="chk"><input type="checkbox" checked disabled> Dashboard (always on: where viewers land)</label><label class="chk"><input type="checkbox" id="vtWeek" ${H.settings.viewerTabs.week?'checked':''}> This Week</label><label class="chk"><input type="checkbox" id="vtLab" ${H.settings.viewerTabs.lab?'checked':''}> Lab Status</label><label class="chk muted"><input type="checkbox" disabled> Schedule Update (owner only)</label><label class="chk muted"><input type="checkbox" disabled> Definitions (owner only)</label>
+    <h3>Rules of credit</h3><label class="chk">Received equipment earns <input type="number" id="sRcv" min="0" max="100" step="5" value="${H.settings.recvPct}" style="width:80px"> %; its cables earn the rest. Installed (powered up) or all cables done is 100%.</label>
+    <h3>Checks and help</h3><div class="row"><button class="btn sm" id="sChk">Download functionality checklist</button><button class="btn sm" id="sTpl">Download definitions template</button><button class="btn sm" id="sRe">Run setup again</button></div>`
+   :`<h3>Data file</h3><table class="fixed"><tbody><tr><td><b>Owner's history file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Read only · data as of ${fmtT(lastSync())}</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr></tbody></table><div class="row" style="margin-top:12px"><button class="btn sm" id="sRe">Run setup again</button></div>`;
+  modal('Settings',html,()=>{
+    document.querySelectorAll('[data-ch]').forEach(x=>x.onclick=async()=>{closeModal();await connectFile(x.dataset.ch);settings()});
+    document.querySelectorAll('[data-cs]').forEach(x=>x.onclick=async()=>{const k=x.dataset.cs;closeModal();try{const r=await readWb(SS.h[k]);const m=await columnSetup(k,r.wb,H.settings.maps[k]);if(m){H.settings.maps[k]=m;histLog(H,'setting','app',SRCNAME[k],'column setup','','changed');await syncOne(k,{interactive:true});buildModel();trackFlags();await saveHistory();refresh()}}catch(e){toast("Can't read the file: use Find file")}settings()});
+    $('sHistCh').onclick=async()=>{let h;try{h=await FS.pick()}catch(e){return}let nh;try{const ff=await FS.read(h);nh=await histParse(ff.buf);SS.histName=ff.name}catch(e){toast(e.message||'Not a history file');return}
+      if(own&&!(await confirmBox('Switch history file',`<p>Switch to <b>${esc(SS.histName)}</b>? Use this to restore a backup or follow a moved file. The app will use that file from now on.</p>`,'Switch')))return;
+      SS.h.hist=h;await HS.set('hist',h);H=nh;if(own){histLog(H,'file swap','app','History file','file','',SS.histName);await syncAll(false);await saveHistory()}else buildModel();closeModal();refresh();toast('History file switched')};
+    $('sRe').onclick=async()=>{if(await confirmBox('Run setup again',`<p>This forgets the file locations on this PC. Your files and the history are not changed.</p>`,'Run setup again'))resetSetup();else settings()};
+    if(!own)return;
+    $('bDir').onclick=async()=>{let d;try{d=await FS.pickDir()}catch(e){return}SS.h.dir=d;await HS.set('dir',d);H.settings.backup.dir=d.name||'';histLog(H,'setting','app','Backup folder','folder','',d.name||'');await saveHistory();settings()};
+    $('bFreq').onchange=async e=>{b.freq=e.target.value;histLog(H,'setting','app','Backups','how often','',b.freq);await saveHistory()};
+    $('bKeep').onchange=async e=>{b.keep=Math.max(1,Math.min(52,+e.target.value||12));e.target.value=b.keep;histLog(H,'setting','app','Backups','keep','',b.keep);await saveHistory()};
+    $('bNow').onclick=async()=>{if(await backupNow())toast('Backup saved');settings()};
+    $('vtWeek').onchange=async e=>{H.settings.viewerTabs.week=e.target.checked;histLog(H,'setting','app','Viewer tabs','This Week','',e.target.checked?'on':'off');await saveHistory()};
+    $('vtLab').onchange=async e=>{H.settings.viewerTabs.lab=e.target.checked;histLog(H,'setting','app','Viewer tabs','Lab Status','',e.target.checked?'on':'off');await saveHistory()};
+    $('sRcv').onchange=async e=>{const v=Math.max(0,Math.min(100,+e.target.value||0));H.settings.recvPct=v;histLog(H,'setting','app','Rules of credit','received %','',v);await saveHistory();refresh();toast(`Received now earns ${v}%`)};
+    $('sChk').onclick=exportChecklist;$('sTpl').onclick=exportTemplate;},true)}
+/* flag details: owner changes owner or overrides; viewer reads */
+function openFlag(k){const f=M.flags.find(x=>x.k===k);if(!f){closeModal();return}const o=H.ovr[k];const own=OWNER();
+  const owners=uniq([...[...M.swbs.values()].map(s=>s.owner).filter(Boolean),'Cable list owner','Equipment list owner','Microsoft Project (you)']);
+  modal('Flag',`<div style="margin-bottom:8px">${badge(f.st)} <span class="mini">${f.weeks?`open ${f.weeks} wk`:'new this week'}</span></div><p style="margin:0 0 10px;font-weight:700">${esc(f.what)}</p>
+   <h4>What the tables say</h4><table class="fixed"><thead><tr><th style="width:140px">Source</th><th style="width:34%">Field</th><th>Value</th></tr></thead><tbody>${f.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
+   <p class="mini">${f.swbs?'SWBS: '+LB.sw(f.swbs)+' · ':''}Fix at source: <b>${esc(fixAt[f.src])}</b></p>
+   <h4>Owner</h4>${own?`<select id="fOwner">${uniq([f.owner,...owners]).map(n=>`<option ${n===f.owner?'selected':''}>${esc(n)}</option>`).join('')}</select> <span class="mini">Default: the SWBS engineer</span>`:`<p style="margin:0">${esc(f.owner)}</p>`}
+   <h4>Override</h4>${o?`<div class="ovbox"><b>${esc(o.label)}</b><div class="mini">Reason: ${esc(o.reason)} · ${fmtDY(o.date)}</div><div class="mini">The numbers use this. The flag stays yellow until the tables are corrected.</div>${own?'<button class="btn sm" id="fUnov" style="margin-top:8px">Remove override</button>':''}</div>`
+     :own?`<p class="mini" style="margin-top:0">Use this after checking the lab. It doesn't close the flag: it turns yellow and the numbers use your value. It goes away only when the tables are corrected.</p>
+      ${ovOpts(f).map((x,i)=>`<label class="opt"><input type="radio" name="fopt" value="${x.id}" ${i?'':'checked'}> ${esc(x.label)}${x.input==='tag'?` <input type="text" data-for="${x.id}" value="${esc(x.def)}" list="tagList" style="width:200px">`:x.input==='status'?` <select data-for="${x.id}">${EQST.filter(s=>s[0]!=='IGN').map(([s,l])=>`<option value="${s}" ${s===x.def?'selected':''}>${l}</option>`).join('')}</select>`:''}</label>`).join('')}
+      <label class="opt" style="display:block">Reason (required)<textarea id="fReason" style="min-height:60px" placeholder="e.g. Checked in the lab on ${fmtD(TODAY)}"></textarea></label><button class="btn fill" id="fOv">Override</button>`:'<p class="mini" style="margin:0">Not overridden.</p>'}`,b=>{
+    if(!own)return;
+    $('fOwner').onchange=async e=>{const v=e.target.value;H.owners[k]=v;histLog(H,'owner','app',k,'owner',f.owner,v);await saveHistory();refresh();openFlag(k)};
+    if($('fUnov'))$('fUnov').onclick=async()=>{delete H.ovr[k];histLog(H,'override removed','app',k,'','','',f.what);await saveHistory();refresh();openFlag(k);toast('Override removed: the flag is red again')};
+    if($('fOv'))$('fOv').onclick=async()=>{const opt=(b.querySelector('input[name=fopt]:checked')||{}).value;const x=ovOpts(f).find(y=>y.id===opt);const inp=b.querySelector(`[data-for="${opt}"]`);let val=inp?inp.value:null;
+      const reason=$('fReason').value.trim();if(!reason){toast('Add a reason first');$('fReason').focus();return}
+      if(x.input==='tag'){val=parseNum(val);if(!M.tags.get(val)){toast('That tag is not in the equipment list');return}}
+      const label=x.label+(val?': '+(x.input==='status'?EQNAME[val]:val):'');H.ovr[k]={opt,val,reason,date:TODAY,label,kind:f.kind,data:f.data};histLog(H,'override','app',k,opt,'',val||'',reason);
+      await saveHistory();refresh();openFlag(k);toast('Overridden: the flag is now yellow')}})}
+const IC={open:'<svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg>',ov:'<svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 1.4a4.6 4.6 0 0 1 0 9.2z" fill="currentColor"/></svg>',ok:'<svg class="ic" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.6L10 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
+const badge=st=>st==='ov'?`<span class="fb ov">${IC.ov} Overridden</span>`:st==='closed'?`<span class="fb ok">${IC.ok} Resolved</span>`:`<span class="fb open">${IC.open} Open</span>`;
+function flagRow(f){return `<button class="flag f-${f.st}" data-k="${esc(f.k)}">${badge(f.st)} <span class="fw">${esc(f.what)}</span> <span class="age">${f.weeks?`open ${f.weeks} wk`:'new'}</span><span class="who">Owner: <b>${esc(f.owner)}</b> · Fix at source: ${esc(fixAt[f.src])}${f.st==='ov'?` · Override: ${esc(H.ovr[f.k].label)}`:''}</span></button>`}
+function bindFlags(root){root.querySelectorAll('.flag[data-k]').forEach(b=>b.onclick=()=>openFlag(b.dataset.k))}
+function runCheck(){const F=M.flags;const r=F.filter(f=>f.st==='open').length;toast(`Check done: ${F.length} flags (${r} red, ${F.length-r} yellow)`);
+  if(tabsFor().some(t=>t[0]==='week')){S.tab='week';renderShell();setTimeout(()=>{const c=$('actCard');c&&c.scrollIntoView({block:'start',behavior:'smooth'})},80)}
+  else modal('Check now',`<p class="note" style="margin-top:0">${F.length} flags: <span class="fb open">${IC.open} ${r} red</span> <span class="fb ov">${IC.ov} ${F.length-r} yellow</span>. Click one for details.</p>${F.map(flagRow).join('')||'<p class="ok-line">No flags.</p>'}`,b=>bindFlags(b))}
+/* ===== tabs ===== */
+const stackBar=(c,n,h)=>{const seg=(k,col,l)=>c[k]?`<span style="width:${c[k]/n*100}%;background:var(${col})" title="${l}: ${c[k]} of ${n} (${pct(c[k],n)}%)"></span>`:'';return `<div class="bar" ${h?`style="height:${h}px"`:''} role="img" aria-label="Installed ${c.INS}, received ${c.RCV}, requested ${c.REQ}, not started ${c.NS}">${seg('INS','--sIns','Installed')}${seg('RCV','--sRcv','Received')}${seg('REQ','--sReq','Requested')}${seg('NS','--sNS','Not started')}</div>`};
+const legend=()=>`<div class="legend"><span><i style="background:var(--sIns)"></i>Installed</span><span><i style="background:var(--sRcv)"></i>Received</span><span><i style="background:var(--sReq)"></i>Requested</span><span><i style="background:var(--sNS);outline:1px solid var(--line)"></i>Not started</span></div>`;
+const SHORT={NS:'Not started',REQ:'Requested',RCV:'Received',INS:'Installed'};const statPill=s=>`<span class="pill p-${s}" title="${esc(EQNAME[s]||s)}">${SHORT[s]||s}</span>`;
+const dateTxt=x=>x?`${fmtDY(x.d)}${x.tbc?' <span class="tbc" title="Proposed by the app; to be confirmed in Microsoft Project">TBC</span>':''}`:'—';
+function lineChart(xs,series,{w=560,h=210,label='',mark=null}={}){
+  const m={l:44,r:14,t:14,b:26};const vals=series.flatMap(s=>s.v.filter(v=>v!=null));const st=Math.max(1,Math.ceil(Math.max(1,...vals)/4));const max=st*4;
+  const X=i=>m.l+(w-m.l-m.r)*(xs.length<2?0:i/(xs.length-1));const Y=v=>m.t+(h-m.t-m.b)*(1-v/max);
+  let g='';for(let k=0;k<=4;k++){const v=max*k/4;g+=`<line class="ax" x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+  const step=Math.ceil(xs.length/6);xs.forEach((d,i)=>{if(i%step===0||i===xs.length-1)g+=`<text x="${X(i)}" y="${h-8}" text-anchor="middle">${fmtD(d)}</text>`});
+  if(mark!=null&&mark>=0)g+=`<line x1="${X(mark)}" x2="${X(mark)}" y1="${m.t}" y2="${h-m.b}" stroke="var(--ink3)"/><text x="${X(mark)+4}" y="${m.t+10}">Today</text>`;
+  for(const s of series){const pts=s.v.map((v,i)=>v==null?null:[X(i),Y(v),v,i]).filter(Boolean);if(!pts.length)continue;
+    g+=`<path class="${s.cls}" d="${pts.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}"/>`;
+    g+=pts.map(p=>`<circle class="${s.dots?(s.hollow&&s.hollow(p[3])?'pt hol':'pt'):''}" cx="${p[0]}" cy="${p[1]}" r="${s.dots?3.5:7}" ${s.dots?'':'fill="transparent"'}><title>${s.name}, ${fmtDY(xs[p[3]])}: ${Math.round(p[2]).toLocaleString()}${s.hollow&&s.hollow(p[3])?' (includes dates to be confirmed)':''}</title></circle>`).join('')}
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}">${g}</svg>`}
+function installCharts(tags){
+  const plan=tags.map(t=>{const k=M.task.get(t.tag);return k?(k.bfinish||k.finish):null}).filter(Boolean).sort();
+  const act=tags.filter(t=>t.ins).map(t=>t.ins);const n=tags.length;if(!n)return '';
+  const lo=[plan[0],M.since,...act.map(a=>a.d)].filter(Boolean).sort()[0]||TODAY;const hi=[plan[plan.length-1]||TODAY,TODAY].sort()[1];
+  const wk=Math.max(1,Math.ceil(days(lo,hi)/7/30));const xs=[];for(let d=lo;d<=add(hi,6);d=add(d,7*wk))xs.push(d);if(xs[xs.length-1]<hi)xs.push(hi);
+  if(xs.length<2)return `<div class="card" style="margin-top:14px"><h3>S-curve and burn-down: equipment installed</h3><p class="note">The actual line builds up as the app syncs over the coming weeks${plan.length?'':', and the plan line appears once a Microsoft Project export is loaded'}. Today: <b>${act.filter(a=>a.d<=TODAY).length.toLocaleString()}</b> of ${n.toLocaleString()} installed (${pct(act.filter(a=>a.d<=TODAY).length,n)}%).</p></div>`;const ti=xs.findIndex(d=>d>=TODAY);const planV=plan.length?xs.map(d=>plan.filter(p=>p<=d).length):null;
+  const actV=xs.map((d,i)=>d<=add(TODAY,6)||i===ti?act.filter(a=>a.d<=d).length:null);const hol=i=>act.some(a=>a.tbc&&a.d<=xs[i]&&(i===0||a.d>xs[i-1]));
+  const pNow=plan.filter(p=>p<=TODAY).length,aNow=act.filter(a=>a.d<=TODAY).length;
+  const gap=plan.length?` · plan ${pNow.toLocaleString()} by today (${aNow>=pNow?`${aNow-pNow} ahead`:`${pNow-aNow} behind`})`:'';
+  const note=plan.length?'':`<p class="note">${OWNER()?'Load a Microsoft Project export in Schedule Update to add the plan line.':'The plan line appears once the owner loads a Microsoft Project export.'}</p>`;
+  const lg=`<div class="legend"><span><i style="background:var(--ctl)"></i>Actual (hollow points include dates to be confirmed)</span>${plan.length?'<span><i style="background:var(--ink3)"></i>Plan, dashed (Microsoft Project)</span>':''}</div>`;
+  return `<div class="grid two" style="margin-top:14px"><div class="card"><h3>S-curve: equipment installed</h3>${lg}${lineChart(xs,[...(planV?[{v:planV,cls:'ln2',name:'Plan'}]:[]),{v:actV,cls:'ln',name:'Installed',dots:true,hollow:hol}],{label:'Equipment installed, cumulative',mark:ti})}<p class="note"><b>${aNow.toLocaleString()}</b> of ${n.toLocaleString()} installed (${pct(aNow,n)}%)${gap}.</p>${note}</div>
+   <div class="card"><h3>Burn-down: equipment to install</h3>${lg}${lineChart(xs,[...(planV?[{v:planV.map(v=>n-v),cls:'ln2',name:'Plan'}]:[]),{v:actV.map(v=>v==null?null:n-v),cls:'ln',name:'Still to install',dots:true,hollow:hol}],{label:'Equipment still to install',mark:ti})}<p class="note"><b>${(n-aNow).toLocaleString()}</b> of ${n.toLocaleString()} still to install (${pct(n-aNow,n)}%)${plan.length?` · plan ${(n-pNow).toLocaleString()} by today`:''}.</p></div></div>`}
+/* ---------- DASHBOARD: scorecards that drill down lab → segment → SWBS → tag ---------- */
+function weekMoves(tags){const set=new Set(tags.map(t=>t.tag));const ev=eventsIn(add(TODAY,-7),TODAY);let ins=0,rcv=0,cab=0;for(const e of ev){if(e.kind==='eq'&&set.has(e.tag)){if(e.to==='INS')ins++;else if(e.to==='RCV')rcv++}else if(e.kind==='cab'&&set.has(e.end))cab++}
+  const p=[];if(ins)p.push(`+${ins} installed`);if(rcv)p.push(`+${rcv} received`);if(cab)p.push(`+${cab} cable ends`);return p.join(' · ')}
+function flagCounts(tags){const set=new Set(tags.map(t=>t.tag));const fl=M.flags.filter(f=>f.tag&&set.has(f.tag));return {red:fl.filter(f=>f.st==='open').length,yel:fl.filter(f=>f.st==='ov').length}}
+function noteCounts(tags){const set=new Set(tags.map(t=>t.tag));const r=M.notes.ready.filter(t=>set.has(t)).length,o=M.notes.open.filter(t=>set.has(t)).length;const p=[];if(r)p.push(`${r} ready for power-up`);if(o)p.push(`${o} powered up with cables open`);return p.join(' · ')}
+function renderDash(){const all=[...M.tags.values()];const segKeys=M.segs.map(s=>s.key).filter(k=>all.some(t=>t.seg===k));
+  if(S.dSegs.size===1&&!S.path.length)S.path=[[...S.dSegs][0]];
+  const [pSeg,pSw,pTag]=S.path;const selSegs=S.dSegs.size?segKeys.filter(k=>S.dSegs.has(k)):segKeys;
+  const scope=pSw?all.filter(t=>t.swbs===pSw):pSeg?all.filter(t=>t.seg===pSeg):all.filter(t=>selSegs.includes(t.seg));
+  const r=rollup(scope);const fc=flagCounts(scope);const done=t=>t.pct>=100;
+  let units=[],level;
+  if(pTag)level='tag';else if(pSw){level='tags';units=scope.map(t=>({key:t.tag,label:LB.tag(t.tag),tags:[t],t}))}
+  else if(pSeg){level='sw';units=uniq(scope.map(t=>t.swbs)).sort(natural).map(k=>({key:k,label:LB.sw(k),tags:scope.filter(t=>t.swbs===k)}))}
+  else{level='seg';units=selSegs.map(k=>({key:k,label:LB.seg(k),tags:all.filter(t=>t.seg===k)}))}
+  const hideable=level==='sw'||level==='tags';let hidden=0;if(hideable&&S.hideDone){const keep=units.filter(u=>!u.tags.every(done));hidden=units.length-keep.length;units=keep}
+  const crumbs=[`<button class="lnk" data-cr="0">${S.dSegs.size&&S.dSegs.size<segKeys.length?`${S.dSegs.size} of ${segKeys.length} segments`:'All segments'}</button>`];
+  if(pSeg)crumbs.push(`<button class="lnk" data-cr="1">${esc(labelTxt.seg(pSeg))}</button>`);if(pSw)crumbs.push(`<button class="lnk" data-cr="2">${esc(labelTxt.sw(pSw))}</button>`);if(pTag)crumbs.push(`<b>${esc(labelTxt.tag(pTag))}</b>`);
+  const card=u=>{const rr=rollup(u.tags);const f=flagCounts(u.tags);const mv=weekMoves(u.tags);const nt=noteCounts(u.tags);
+    if(level==='tags'){const t=u.t;const sh=cabShare(t,TODAY);const tbc=(t.rcv&&t.rcv.tbc)||(t.ins&&t.ins.tbc);
+      return `<div class="card score click" data-unit="${esc(u.key)}" tabindex="0" role="button"><div class="sh">${u.label}</div><div class="row" style="align-items:baseline;gap:8px"><span class="big">${Math.round(t.pct)}%</span>${statPill(t.st)}${tbc?'<span class="tbc">TBC</span>':''}</div>
+        <dl><dt>Cables</dt><dd>${sh?both(sh.done,sh.total)+' done':'none listed'}</dd><dt>Flags</dt><dd><span class="fb open">${IC.open} ${f.red}</span> <span class="fb ov">${IC.ov} ${f.yel}</span></dd></dl>${nt?`<div class="qn">${esc(nt.replace(/^1 /,''))}</div>`:''}${mv?`<div class="mv">${esc(mv)} this week</div>`:''}</div>`}
+    return `<div class="card score click" data-unit="${esc(u.key)}" tabindex="0" role="button"><div class="sh">${u.label}</div><div class="row" style="align-items:baseline;gap:8px"><span class="big">${Math.round(rr.pct)}%</span><span class="mini">complete</span></div>
+      ${stackBar(rr.cnt,rr.n)}<div class="mini" style="margin-top:4px">Installed ${both(rr.cnt.INS,rr.n)}</div>
+      <dl><dt>Flags</dt><dd><span class="fb open">${IC.open} ${f.red}</span> <span class="fb ov">${IC.ov} ${f.yel}</span></dd></dl>${nt?`<div class="qn">${esc(nt)}</div>`:''}${mv?`<div class="mv">${esc(mv)} this week</div>`:''}</div>`};
+  let body='';
+  if(level==='tag'){const t=M.tags.get(pTag);const k=M.task.get(pTag);const sh=cabShare(t,TODAY);const open=t.cab.filter(([id,end])=>!endDone(id,end,TODAY));const fl=M.flags.filter(f=>f.tag===pTag);
+    const ready=M.notes.ready.includes(pTag),pow=M.notes.open.includes(pTag);
+    body=`<div class="grid two"><div class="card"><h3>${esc(labelTxt.tag(pTag))}</h3><div class="row" style="align-items:baseline;gap:10px"><span class="big">${Math.round(t.pct)}%</span>${statPill(t.st)}</div>
+      ${ready?'<p class="qn">All cables done, ready for power-up.</p>':''}${pow?`<p class="qn">Powered up, ${open.length} cable${open.length===1?'':'s'} still open (can be done later when needed).</p>`:''}
+      <dl class="kv"><dt>SWBS</dt><dd>${LB.sw(t.swbs)}</dd><dt>Cables done</dt><dd>${sh?both(sh.done,sh.total):'none in the cable list'}</dd><dt>Received</dt><dd>${dateTxt(t.rcv)}</dd><dt>Installed</dt><dd>${dateTxt(t.ins)}</dd><dt>Planned</dt><dd>${k?`${fmtDY(k.start)} – ${fmtDY(k.bfinish||k.finish)}`:'<span class="muted">Not yet in the schedule</span>'}</dd></dl>
+      ${fl.length?`<h4>Flags</h4>${fl.map(flagRow).join('')}`:''}</div>
+      <div class="card"><h3>Open cables <span class="mini" style="text-transform:none">${open.length} of ${t.cab.length}${t.st==='INS'?' · extras, not urgent':' · holding it back'}</span></h3>${open.length?`<div class="scroll" style="max-height:420px"><table class="fixed"><thead><tr><th style="width:120px">Cable</th><th>Other end</th><th style="width:110px">Other end status</th></tr></thead><tbody>${open.map(([id,end])=>{const c=M.cab.get(id);const o=end==='A'?c.b:c.a;const ot=M.tags.get(o);return `<tr><td>${esc(id)}</td><td>${ot?LB.tag(o):esc(o)}</td><td>${ot?statPill(ot.st):'<b class="down">Not in list</b>'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="ok-line">All cables done.</p>'}</div></div>`}
+  else body=`<div class="grid scores">${units.map(card).join('')||'<p class="note">Nothing to show.</p>'}</div>${hidden?`<p class="mini">${hidden} completed ${level==='sw'?'SWBS':'tags'} hidden.</p>`:''}`;
+  const tbcN=scope.filter(t=>(t.rcv&&t.rcv.tbc)||(t.ins&&t.ins.tbc)).length;const uns=M.unsched.filter(x=>scope.some(t=>t.tag===x)).length;
+  $('v-dash').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><div><h2 class="serif" style="margin:0">Dashboard</h2><div class="note">Status today${OWNER()?'':' · read-only'}</div></div>
+    <div class="row"><label class="srch">Find a tag<input type="search" id="dFind" list="tagList" placeholder="Number or name"></label><button class="btn" id="dCheck">Check now</button></div></div>
+   <div class="chips" role="group" aria-label="Filter by segment"><button class="chip ${S.dSegs.size?'':'on'}" data-seg="*" aria-pressed="${!S.dSegs.size}">All segments</button>${segKeys.map(k=>`<button class="chip ${S.dSegs.has(k)?'on':''}" data-seg="${esc(k)}" aria-pressed="${S.dSegs.has(k)}">${esc(labelTxt.seg(k))}</button>`).join('')}</div>
+   ${S.path.length?`<div class="crumbs" role="navigation" aria-label="Drill-down">${crumbs.join(' › ')}</div>`:''}
+   ${level==='tag'?'':`<div class="card strip"><b>${Math.round(r.pct)}% complete</b> · installed <b>${both(r.cnt.INS,r.n)}</b> · received ${r.cnt.RCV} · requested ${r.cnt.REQ} · not started ${r.cnt.NS} · <span class="fb open">${IC.open} ${fc.red}</span> <span class="fb ov">${IC.ov} ${fc.yel}</span>${tbcN?` · <span class="tbc">TBC</span> ${tbcN} dates to confirm`:''}${H.prj&&uns?` · ${uns} not yet in the schedule`:''}
+     ${hideable?`<label class="chk" style="margin-left:auto"><input type="checkbox" id="dHide" ${S.hideDone?'checked':''}> Hide completed</label>`:''}</div>`}
+   ${body}${installCharts(scope)}`;
+  document.querySelectorAll('#v-dash .chip').forEach(b=>b.onclick=()=>{const k=b.dataset.seg;if(k==='*')S.dSegs.clear();else S.dSegs.has(k)?S.dSegs.delete(k):S.dSegs.add(k);if(S.dSegs.size===segKeys.length)S.dSegs.clear();S.path=S.dSegs.size===1?[[...S.dSegs][0]]:[];renderDash()});
+  document.querySelectorAll('#v-dash [data-cr]').forEach(b=>b.onclick=()=>{const n=+b.dataset.cr;S.path=S.path.slice(0,n);if(n===0&&S.dSegs.size===1)S.dSegs.clear();renderDash()});
+  document.querySelectorAll('#v-dash [data-unit]').forEach(b=>{const go=()=>{S.path=[...S.path,b.dataset.unit];if(level==='seg'&&S.path.length===1){}renderDash();window.scrollTo({top:0})};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  if($('dHide'))$('dHide').onchange=e=>{S.hideDone=e.target.checked;renderDash()};
+  $('dFind').onchange=e=>{const t=findTag(e.target.value);if(!t)return;S.dSegs.clear();S.path=[t.seg,t.swbs,t.tag];renderDash()};$('dCheck').onclick=runCheck;bindFlags($('v-dash'))}
+function findTag(v0){const v=parseNum(v0);const t=M.tags.get(v)||[...M.tags.values()].find(x=>norm(x.tag)===norm(v))||[...M.tags.values()].find(x=>norm(x.tag).includes(norm(v))||x.name.toLowerCase().includes(String(v0).toLowerCase()));if(!t)toast(`No tag matches "${v0}"`);return t}
+/* ---------- THIS WEEK (meeting) ---------- */
+function renderWeek(){if(!S.wFrom)S.wFrom=add(TODAY,-7);if(!S.wTo)S.wTo=TODAY;const from=S.wFrom,to=S.wTo,len=days(from,to)||7,prev=add(from,-len);
+  const ev=eventsIn(from,to),evP=eventsIn(prev,from);const c=(e,f)=>e.filter(f).length;
+  const rcvW=c(ev,x=>x.kind==='eq'&&x.to==='RCV'),insW=c(ev,x=>x.kind==='eq'&&x.to==='INS'),cabW=c(ev,x=>x.kind==='cab');const rcvP=c(evP,x=>x.kind==='eq'&&x.to==='RCV'),insP=c(evP,x=>x.kind==='eq'&&x.to==='INS'),cabP=c(evP,x=>x.kind==='cab');
+  const all=[...M.tags.values()];const now=rollup(all,to),bef=rollup(all,from<M.since?M.since:from);const dl=(a,b)=>{const d=a-b;return `<div class="d ${d>0?'up':d<0?'down':'flat'}">${d>0?'▲':d<0?'▼':'■'} ${Math.abs(d)} vs the period before</div>`};
+  const kpi=(t,v,s,d)=>`<div class="card kpi"><h3>${t}</h3><div class="v">${v}</div><div class="s">${s}</div>${d}</div>`;
+  const F=M.flags,red=F.filter(f=>f.st==='open'),yel=F.filter(f=>f.st==='ov');
+  const closed=H.log.filter(r=>r.ev==='flag resolved'&&r.t.slice(0,10)>from&&r.t.slice(0,10)<=to);
+  const la=H.prj?all.map(t=>({t,k:M.task.get(t.tag)})).filter(x=>x.k&&x.t.pct<100&&((x.k.start>TODAY&&x.k.start<=add(TODAY,7))||((x.k.bfinish||x.k.finish)>=TODAY&&(x.k.bfinish||x.k.finish)<=add(TODAY,7)))).sort((a,b)=>String(a.k.start).localeCompare(String(b.k.start))):[];
+  const blocked=la.filter(x=>EQRANK[x.t.st]<2);const behind=H.prj?all.filter(t=>{const k=M.task.get(t.tag);return k&&(k.bfinish||k.finish)<TODAY&&t.pct<100}):[];
+  const groups=M.segs.map(g=>{const xs=ev.filter(x=>x.seg===g.key);if(!xs.length)return'';return `<details ${xs.length<8?'open':''}><summary><b>${esc(labelTxt.seg(g.key))}</b> <span class="mini">${xs.length} change${xs.length>1?'s':''}</span></summary><table class="fixed"><thead><tr><th style="width:64px">Date</th><th>Item</th><th style="width:40%">Change</th></tr></thead><tbody>${xs.slice(0,80).map(x=>`<tr><td>${fmtD(x.date)}</td><td>${x.kind==='cab'?`Cable ${esc(x.tag)}<div class="mini">at ${LB.tag(x.end)}</div>`:LB.tag(x.tag)}</td><td>${x.kind==='cab'?'<span class="pill p-done">End done</span>':`${statPill(x.from)} → ${statPill(x.to)}`}</td></tr>`).join('')}</tbody></table></details>`}).join('')||'<p class="note">Nothing changed in this period.</p>';
+  const lastNote=H.notes.length?H.notes[H.notes.length-1]:null;
+  $('v-week').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><h2 class="serif" style="margin:0">This week</h2><div class="note">For Monday's installation meeting · compared with the ${len} days before</div><div class="ctrls" style="margin:6px 0 0"><label>From<input type="date" id="wFrom" value="${from}" max="${to}"></label><label>To<input type="date" id="wTo" value="${to}" max="${TODAY}"></label></div></div>
+   <div class="row"><button class="btn" id="wkCheck">Check now</button><button class="btn fill" id="wkExport">Export for meeting</button></div></div>
+   <div class="grid kpis">${kpi('Equipment received',rcvW,'in this period',dl(rcvW,rcvP))}${kpi('Equipment installed',insW,'in this period',dl(insW,insP))}${kpi('Cable ends done',cabW,'in this period',dl(cabW,cabP))}${kpi('Overall complete',Math.round(now.pct)+'%',`installed ${both(now.cnt.INS,now.n)}`,`<div class="d ${now.pct-bef.pct>0?'up':'flat'}">${now.pct-bef.pct>0?'▲':'■'} ${(now.pct-bef.pct).toFixed(1)} points in this period</div>`)}</div>
+   <div class="grid two" style="margin-top:14px"><div class="card" id="actCard"><h3>Flags <span class="mini" style="text-transform:none">${F.length} open: <span class="fb open">${IC.open} ${red.length} red (${pct(red.length,F.length)}%)</span> <span class="fb ov">${IC.ov} ${yel.length} yellow (${pct(yel.length,F.length)}%)</span></span></h3>
+     <div class="hint">Goal: turn every red into yellow, or make it go away. Red: act now. Yellow: overridden, an engineer is working on it. A flag goes away only when the tables or Project are corrected.${OWNER()?' Click a flag to change its owner or override it.':''}</div>
+     <div class="scroll" style="max-height:400px;border:none">${F.map(flagRow).join('')||'<p class="ok-line">No flags.</p>'}</div>
+     ${closed.length?`<details><summary><span class="fb ok">${IC.ok} ${closed.length} resolved in this period</span></summary>${closed.map(x=>`<div class="closed">${esc(x.det)}<span class="who">${x.nu?'Owner: '+esc(x.nu)+' · ':''}resolved ${fmtD(x.t)}</span></div>`).join('')}</details>`:''}
+     ${M.gaps.length?`<details class="gaps"><summary><b>Definitions gaps (${M.gaps.length})</b> · fix in the definitions workbook</summary><ul>${M.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul></details>`:''}</div>
+    <div class="card"><h3>Schedule</h3>${H.prj?`<p style="margin:0 0 8px"><b class="${behind.length?'down':''}">${behind.length}</b> tasks behind plan (${pct(behind.length,M.task.size)}% of scheduled) · <b>${M.unsched.length}</b> tags not yet in the schedule (${pct(M.unsched.length,M.tags.size)}%) · <b>${all.filter(t=>(t.rcv&&t.rcv.tbc)||(t.ins&&t.ins.tbc)).length}</b> dates to confirm</p>
+     <h3 style="margin-top:12px">Look-ahead: next 7 days</h3><div class="note" style="margin-bottom:6px">${la.length} tasks planned to start or finish · <b class="${blocked.length?'down':''}">${blocked.length} blocked (${pct(blocked.length,la.length)}%)</b>: equipment not received</div>
+     <div class="scroll" style="max-height:300px"><table class="fixed"><thead><tr><th>Task</th><th style="width:116px">Planned</th><th style="width:124px">Status</th></tr></thead><tbody>${la.map(x=>`<tr><td>${LB.tag(x.t.tag)}</td><td>${fmtD(x.k.start)} – ${fmtD(x.k.bfinish||x.k.finish)}</td><td>${EQRANK[x.t.st]<2?'<b class="down">Blocked: not received</b>':statPill(x.t.st)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">Nothing planned.</td></tr>'}</tbody></table></div>`:`<p class="note">${OWNER()?'Load a Microsoft Project export in Schedule Update to see the plan, the look-ahead and what is behind.':'Appears once the owner loads a Microsoft Project export.'}</p>`}</div></div>
+   <div class="grid two" style="margin-top:14px"><div class="card"><h3>What changed</h3>${groups}</div>
+    <div class="card"><h3>Meeting notes</h3>${OWNER()?`<div class="hint">Spell check is your browser's own, so nothing leaves this page. Saved with the date in the history file and included in the export.</div><textarea id="notes" spellcheck="true" placeholder="Type notes for Monday's meeting…">${esc(S.draft??'')}</textarea><div class="row" style="margin-top:8px"><button class="btn sm fill" id="nSave">Save notes</button>${lastNote?`<span class="mini">Last saved ${fmtT(lastNote.t)}</span>`:''}</div>`:`<div class="hint">Notes from the last meeting (read-only).</div><div class="ro">${lastNote?esc(lastNote.text):'<span class="muted">No notes yet.</span>'}</div>`}</div></div>`;
+  $('wFrom').onchange=e=>{S.wFrom=e.target.value||add(TODAY,-7);renderWeek()};$('wTo').onchange=e=>{S.wTo=e.target.value||TODAY;renderWeek()};
+  $('wkExport').onclick=exportMeeting;$('wkCheck').onclick=runCheck;bindFlags($('v-week'));
+  if($('notes')){if(S.draft==null&&lastNote)$('notes').value=lastNote.text;$('notes').oninput=e=>S.draft=e.target.value;
+    $('nSave').onclick=async()=>{const text=$('notes').value;H.notes.push({t:nowStamp(),text});histLog(H,'note','app','','','','',text.slice(0,200));if(await saveHistory())toast('Notes saved');renderWeek()}}}
+/* ---------- LAB STATUS (tree) ---------- */
+function renderLab(){const D=S.asOf<M.since?M.since:S.asOf;const all=[...M.tags.values()];const rows=[];const done=ts=>ts.length&&ts.every(t=>(D===TODAY?t.pct:pctOf(t,D))>=100);
+  const push=(id,lvl,html,name,sub,tags,t)=>rows.push({id,lvl,html,name,sub,tags,t});
+  push('lab',0,'<b>Whole lab</b>','Whole lab',`${all.length} tags · ${M.cab.size} cables`,all);
+  if(S.open.has('lab'))for(const g of M.segs){const ts=all.filter(t=>t.seg===g.key);if(!ts.length||(S.hideLab&&done(ts)))continue;push('g'+g.key,1,LB.seg(g.key),labelTxt.seg(g.key),'',ts);
+    if(!S.open.has('g'+g.key))continue;let sws=uniq(ts.map(t=>t.swbs)).sort(natural).map(k=>({k,ts:ts.filter(t=>t.swbs===k)}));if(S.sort==='left')sws.sort((a,b)=>rollup(a.ts,D).pct-rollup(b.ts,D).pct);
+    for(const {k,ts:st} of sws){if(S.hideLab&&done(st))continue;push('s'+k,2,LB.sw(k),labelTxt.sw(k),'Engineer: '+((M.swbs.get(k)||{}).owner||'—'),st);if(!S.open.has('s'+k))continue;
+      let tg=[...st];if(S.sort==='left')tg.sort((a,b)=>pctOf(a,D)-pctOf(b,D));else tg.sort((a,b)=>natural(a.tag,b.tag));
+      for(const t of tg){if(S.hideLab&&done([t]))continue;push('t'+t.tag,3,LB.tag(t.tag),labelTxt.tag(t.tag),'',[t],t)}}}
+  const html=rows.map(x=>{const open=S.open.has(x.id);const r=rollup(x.tags,D);
+    let row=`<div class="tr lvl${x.lvl}" id="row-${CSS.escape(x.id)}"><div class="tw" style="padding-left:${x.lvl*18}px"><button class="caret" data-id="${esc(x.id)}" aria-label="${open?'Collapse':'Expand'} ${esc(x.name)}" aria-expanded="${open}">${open?'▾':'▸'}</button><div style="min-width:0"><div class="nm">${x.html}</div>${x.sub?`<div class="sub">${esc(x.sub)}</div>`:''}</div></div><div>${x.t?statPill(stAt(x.t,D)):`${stackBar(r.cnt,r.n)}<div class="mini">${both(r.cnt.INS,r.n)} installed</div>`}</div><div class="pct">${Math.round(r.pct)}%</div></div>`;
+    if(x.t&&open){const cs=x.t.cab.filter(([id,end])=>!S.hideLab||!endDone(id,end,D));row+=`<div class="cables">${cs.length?`<table class="fixed"><thead><tr><th style="width:120px">Cable</th><th>Other end</th><th style="width:96px">This end</th></tr></thead><tbody>${cs.map(([id,end])=>{const c=M.cab.get(id);const o=end==='A'?c.b:c.a;return `<tr><td>${esc(id)}</td><td>${M.tags.get(o)?LB.tag(o):esc(o)}</td><td>${endDone(id,end,D)?'<span class="pill p-done">Done</span>':'<span class="pill p-left">Open</span>'}</td></tr>`}).join('')}</tbody></table>`:'<div class="note">No open cables.</div>'}</div>`}return row}).join('');
+  $('v-lab').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 class="serif" style="margin:0">Lab status</h2><button class="btn" id="labCheck">Check now</button></div>
+   <div class="ctrls"><label>Status as of<input type="date" id="asOf" value="${D}" min="${M.since}" max="${TODAY}"></label><label>Sort<select id="lSort"><option value="swbs" ${S.sort==='swbs'?'selected':''}>By number</option><option value="left" ${S.sort==='left'?'selected':''}>Least complete first</option></select></label>
+    <label class="chk"><input type="checkbox" id="lHide" ${S.hideLab?'checked':''}> Hide completed</label><label style="flex:1;min-width:200px">Find a tag<input type="search" id="lFind" list="tagList" placeholder="Number or name"></label></div>
+   <div class="card" style="padding:0"><div class="tree"><div class="tr hd"><div style="padding-left:30px">Lab → segment → SWBS → tag → open cables</div><div>Equipment status</div><div style="text-align:right">Complete</div></div>${html}</div></div>${legend()}<p class="note">History starts ${fmtDY(M.since)}, the first sync.</p>`;
+  document.querySelectorAll('#v-lab .caret').forEach(b=>b.onclick=()=>{const id=b.dataset.id;S.open.has(id)?S.open.delete(id):S.open.add(id);renderLab()});
+  $('asOf').onchange=e=>{S.asOf=e.target.value||TODAY;renderLab()};$('lSort').onchange=e=>{S.sort=e.target.value;renderLab()};$('lHide').onchange=e=>{S.hideLab=e.target.checked;renderLab()};$('labCheck').onclick=runCheck;
+  $('lFind').onchange=e=>{const t=findTag(e.target.value);if(!t)return;['lab','g'+t.seg,'s'+t.swbs,'t'+t.tag].forEach(x=>S.open.add(x));if(t.pct>=100)S.hideLab=false;renderLab();const el=$('row-'+CSS.escape('t'+t.tag));if(el){el.scrollIntoView({block:'center'});el.classList.add('flash')}}}
+/* ---------- SCHEDULE UPDATE (owner): catch Project up; Project stays the source of truth for dates ---------- */
+function schedGroups(){if(!H.prj)return null;const G={agree:[],ahead:[],pa:[]};
+  for(const k of M.tasks){if(!k.tag)continue;const t=M.tags.get(k.tag);const pcApp=Math.round(t.pct);const pc0=k.pc||0;
+    const asApp=pcApp>0?(t.rcv?t.rcv:{d:TODAY,tbc:true}):null;const afApp=pcApp>=100?(t.ins||{d:TODAY,tbc:true}):null;
+    if((k.af&&pcApp<100)||(pc0>pcApp)||(k.as&&pcApp===0)){G.pa.push({k,t,pcApp});continue}
+    const ch=[];if(pcApp!==pc0)ch.push(['pc',pc0+'%',pcApp+'%']);if(!k.as&&asApp)ch.push(['as','NA',asApp.d,asApp.tbc]);if(!k.af&&afApp)ch.push(['af','NA',afApp.d,afApp.tbc]);
+    (ch.length?G.ahead:G.agree).push({k,t,pcApp,asApp,afApp,ch})}
+  G.unsched=M.unsched;G.po=M.projOnly;return G}
+async function loadProject(){let h;try{h=await FS.pick()}catch(e){return}let r;try{r=await readWb(h)}catch(e){toast("Couldn't read that file");return}
+  const old=H.prj&&H.prj.map;const map=await columnSetup('prj',r.wb,old&&r.wb[old.sheet]?old:null);if(!map)return;
+  const p=parseSource('prj',r.wb,map);if(p.miss){toast('Missing: '+p.miss.join(', '));return}
+  H.prj={name:r.name,loaded:nowStamp(),map,sheet:map.sheet,hdrRow:map.hdr,cols:map.cols,tasks:p.tasks};SS.prjGrid={wb:r.wb,map,ix:p.ix};
+  histLog(H,'schedule loaded','project','','','',r.name,`${p.tasks.length} rows`);buildModel();trackFlags();await saveHistory();refresh();toast(`Schedule loaded: ${M.task.size} tasks matched to tags`)}
+function renderSched(){const G=schedGroups();const n=G?M.tasks.filter(k=>k.tag).length:0;
+  const row=(x,chg)=>`<tr><td>${esc(x.k.id||'')}</td><td>${LB.tag(x.t.tag)}</td><td>${statPill(x.t.st)} ${Math.round(x.t.pct)}%</td>${chg?`<td>${x.ch.map(c=>`<div><b>${{pc:'% Complete',as:'Actual Start',af:'Actual Finish'}[c[0]]}</b>: ${c[0]==='pc'?esc(c[1])+' → '+esc(c[2]):'NA → '+fmtDY(c[2])+(c[3]?' <span class="tbc">TBC</span>':'')}</div>`).join('')}</td>`:`<td class="mini">Project: ${x.k.pc||0}%, ${x.k.as?'started '+fmtDY(x.k.as):'not started'}${x.k.af?', finished '+fmtDY(x.k.af):''}</td>`}</tr>`;
+  $('v-sched').innerHTML=`<h2 class="serif" style="margin:0 0 4px">Schedule update</h2><p class="note" style="margin:0 0 12px">Status comes from the equipment list; dates come from Microsoft Project. The app proposes values for you to confirm; you import the file into Project, and whatever Project holds wins.</p>
+   <div class="card"><div class="row"><button class="btn fill" id="pjLoad">Load Microsoft Project export…</button>${G?`<button class="btn" id="pjDl" ${SS.prjGrid?'':'disabled'}>Download updated file</button><span class="mini">${SS.prjGrid?'':'To download, load the latest export again (the file layout is needed).'}</span>`:''}</div>
+   <p class="hint" style="margin-top:8px">% Complete: received ${H.settings.recvPct}%, cables the other ${100-H.settings.recvPct}%, installed (powered up) or all cables done 100%. Above 0% gets an Actual Start, 100% an Actual Finish, only where Project has none. Proposed dates are the day the app first saw the status (TBC). Project dates are never changed; ones that don't make sense are flagged. Changed cells come back highlighted, with a Changes tab. Test-open the file in Project before relying on it.</p></div>
+   ${G?`<div class="card catch" style="margin-top:14px"><b>${G.ahead.length}</b> of ${n} tasks where status is ahead of the schedule (${pct(G.ahead.length,n)}%)${G.ahead.length?': confirm the proposals below.':'. Project is caught up.'}</div>
+   <div class="grid kpis" style="margin-top:14px">${[['They agree',G.agree.length,n,'nothing to change'],['Status ahead of Project',G.ahead.length,n,'proposals to confirm'],['Project ahead of status',G.pa.length,n,'flagged for you to decide'],['Not yet scheduled',G.unsched.length,M.tags.size,'tags with no Project task']].map(([a,v,of,s])=>`<div class="card kpi"><h3>${a}</h3><div class="v">${v}</div><div class="s">of ${of} (${pct(v,of)}%) · ${s}</div></div>`).join('')}</div>
+   <div class="card" style="margin-top:14px"><h3>Status ahead of Project: proposals</h3>${G.ahead.length?`<div class="scroll"><table class="fixed"><thead><tr><th style="width:60px">ID</th><th>Task</th><th style="width:160px">Status now</th><th style="width:36%">Proposed</th></tr></thead><tbody>${G.ahead.map(x=>row(x,true)).join('')}</tbody></table></div>`:'<p class="ok-line">None.</p>'}</div>
+   <div class="grid two" style="margin-top:14px"><div class="card"><h3>Project ahead of status</h3><div class="hint">Never changed automatically: check the lab, then fix the list or Project. Each is also a red flag.</div>${G.pa.length?`<div class="scroll" style="max-height:300px"><table class="fixed"><tbody>${G.pa.map(x=>row(x,false)).join('')}</tbody></table></div>`:'<p class="ok-line">None.</p>'}</div>
+    <div class="card"><h3>Not yet scheduled · in Project only</h3><p class="mini">${G.unsched.length} tags with no Project task (quiet list, not flags):</p><div class="scroll" style="max-height:160px">${G.unsched.map(t=>`<div class="mini">${LB.tag(t)}</div>`).join('')||'<span class="mini">None.</span>'}</div><p class="mini" style="margin-top:10px">${G.po.length} Project tasks with no matching tag (flagged):</p>${G.po.map(p=>`<div class="mini">${esc(p.name)}</div>`).join('')||'<span class="mini">None.</span>'}</div></div>`:''}`;
+  $('pjLoad').onclick=loadProject;if($('pjDl'))$('pjDl').onclick=exportSched}
+function exportSched(){const G=schedGroups();const P=SS.prjGrid;if(!G||!P)return;const grid=P.wb[P.map.sheet];const ix=P.ix;const width=Math.max(...grid.slice(0,P.map.hdr+1).map(r=>(r||[]).length));
+  const hdrTxt=(grid[P.map.hdr]||[]).map(x=>lc(x));const dcol=new Set([ix.start,ix.finish,ix.bfinish,ix.as,ix.af].filter(x=>x!=null));hdrTxt.forEach((h,i)=>{if(/start|finish|date/.test(h))dcol.add(i)});
+  const rows=grid.map((r,ri)=>{const a=[];for(let i=0;i<width;i++){let v=r&&r[i]!=null?r[i]:'';if(ri>P.map.hdr&&dcol.has(i)&&typeof v==='number'&&v>20000&&v<80000)v={v:Math.round(v)-25569+(v%1?0:0),t:'d'};a.push(v)}return a});const hl=rows.map(()=>[]);const changes=[];
+  const pcFmt=(orig,v)=>typeof orig==='string'&&/%/.test(orig)?v+'%':typeof orig==='number'&&orig<=1&&grid.some(r=>r&&typeof r[ix.pc]==='number'&&r[ix.pc]>0&&r[ix.pc]<1)?v/100:v;
+  for(const x of G.ahead){const ri=x.k.row-1;const r=rows[ri];if(!r)continue;
+    for(const c of x.ch){const col=ix[c[0]];if(col==null)continue;r[col]=c[0]==='pc'?pcFmt(r[col],x.pcApp):{v:serial(c[2]),t:'d'};hl[ri][col]=1;
+      changes.push([x.k.id||'',x.k.name,'Status ahead of Project',{pc:'% Complete',as:'Actual Start',af:'Actual Finish'}[c[0]],c[1],c[0]==='pc'?c[2]:c[2],c[3]?'Proposed by the app: to be confirmed':'From the equipment and cable lists'])}}
+  for(const x of G.pa)changes.push([x.k.id||'',x.k.name,'Project ahead of status','(none)','','','Not changed: check the lab, then fix the list or Project']);
+  const head=rows[0];const body=rows.slice(1);const cols=head.map((h,i)=>({h:cellStr(h),w:i===ix.name?36:14,t:'s'}));
+  save(writeXlsx([{name:P.map.sheet.slice(0,31),cols,rows:body,hl:hl.slice(1)},{name:'Changes',cols:[{h:'ID',w:8,t:'s'},{h:'Task',w:36,t:'s'},{h:'Group',w:24,t:'s'},{h:'Field',w:14,t:'s'},{h:'Old',w:12,t:'s'},{h:'New',w:14,t:'s'},{h:'Note',w:50,t:'s'}],rows:changes}]),`${H.prj.name.replace(/\.xlsx$/i,'')} - updated ${TODAY}.xlsx`)}
+/* ---------- DEFINITIONS (owner): higher assemblies and SWBS kept separate ---------- */
+function haList(){const m=new Map();for(const [r,u] of H.defs.racks){if(!m.has(r))m.set(r,[]);m.get(r).push(u)}
+  return [...m.entries()].map(([tag,units])=>{const sw=t=>(M.tags.get(t)||{}).swbs||(H.defs.tags[t]||{}).swbs||swFromTag(t);return {tag,units,swbs:uniq([sw(tag),...units.map(sw)].filter(Boolean)).sort(natural)}})}
+const tName=t=>(M.tags.get(t)||{}).name||(H.defs.tags[t]||{}).name||'';
+const ICON={ha:'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 6h10M3 10.5h10" stroke="currentColor" stroke-width="1.6"/></svg>',sw:'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2.5h6l6 5.5-6 5.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="8" r="1.3" fill="currentColor"/></svg>'};
+function renderDefs(){const HA=haList();const ha=S.dmode==='ha';const picks=[...S.dpick];const swL=k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name);const tgL=t=>lbl(t,tName(t));
+  let out='';if(!HA.length&&!Object.keys(H.defs.swbs).length)out=`<p class="note">Connect the definitions workbook in Settings → Data files to use this tab.</p>`;
+  else if(picks.length&&ha){const hs=HA.filter(h=>S.dpick.has(h.tag));const sw=new Map(),eq=new Map();hs.forEach(h=>{h.swbs.forEach(x=>sw.set(x,(sw.get(x)||0)+1));[h.tag,...h.units].forEach(t=>eq.set(t,1))});const sL=[...sw.keys()].sort(natural),eL=[...eq.keys()].sort(natural);
+    out=`<div class="card dres ha"><div class="dh">${ICON.ha} Showing ${hs.length} higher assembl${hs.length>1?'ies':'y'} · ${sL.length} SWBS · ${eL.length} pieces of equipment</div><div class="grid two"><div><h3>SWBS involved</h3><table class="fixed"><tbody>${sL.map(x=>`<tr><td>${swL(x)}</td>${hs.length>1?`<td class="n" style="width:90px">${sw.get(x)} of ${hs.length}</td>`:''}</tr>`).join('')}</tbody></table></div><div><h3>Equipment in ${hs.length>1?'them':'it'}</h3><table class="fixed"><tbody>${eL.map(t=>`<tr><td>${tgL(t)}</td></tr>`).join('')}</tbody></table></div></div><p class="mini">SWBS, comma-separated: ${esc(sL.map(swbsShow).join(', '))}</p></div>`}
+  else if(picks.length){const hs=HA.filter(h=>h.swbs.some(x=>S.dpick.has(x)));out=`<div class="card dres sw"><div class="dh">${ICON.sw} Showing ${picks.length} SWBS · ${hs.length} higher assembl${hs.length===1?'y':'ies'} involve ${picks.length>1?'them':'it'}</div><table class="fixed"><thead><tr><th>Higher assembly</th>${picks.length>1?'<th style="width:26%">Involves (picked)</th>':''}<th style="width:26%">Also involves</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${tgL(h.tag)}</td>${picks.length>1?`<td class="mini">${esc(h.swbs.filter(x=>S.dpick.has(x)).map(swbsShow).join(', '))}</td>`:''}<td class="mini">${esc(h.swbs.filter(x=>!S.dpick.has(x)).map(swbsShow).join(', '))||'—'}</td></tr>`).join('')||'<tr><td class="note">None.</td></tr>'}</tbody></table><p class="mini">Higher assemblies, comma-separated: ${esc(hs.map(h=>h.tag).join(', '))}</p></div>`}
+  else out=`<p class="note">Pick one or more ${ha?'higher assemblies':'SWBS'} above. Several give one combined list with no repeats.</p>`;
+  const opts=ha?HA.map(h=>txtL(h.tag,tName(h.tag))):Object.keys({...H.defs.swbs,...Object.fromEntries([...M.swbs.keys()].map(k=>[k,1]))}).filter(Boolean).sort(natural).map(k=>txtL(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name));
+  $('v-defs').innerHTML=`<h2 class="serif" style="margin:0 0 4px">Definitions</h2><p class="note" style="margin:0 0 12px">Reference only, from your definitions workbook. Owner only.</p>
+   <div class="switch kind" id="dMode"><button class="k-ha" aria-pressed="${ha}" data-m="ha">${ICON.ha} Higher assemblies</button><button class="k-sw" aria-pressed="${!ha}" data-m="sw">${ICON.sw} SWBS</button></div>
+   <div class="ctrls" style="margin-top:12px"><label style="flex:1;max-width:560px">Add ${ha?'a higher assembly':'a SWBS'}<input type="search" id="defq" placeholder="Type a number or name" list="defl"></label>${picks.length?'<button class="btn sm" id="dClear">Clear all</button>':''}</div>
+   <datalist id="defl">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+   <div class="chips">${picks.map(p=>`<span class="chip on ${ha?'k-ha':'k-sw'}">${ha?ICON.ha:ICON.sw} ${esc(ha?txtL(p,tName(p)):txtL(swbsShow(p),(M.swbs.get(p)||{}).name||(H.defs.swbs[p]||{}).name))}<button class="cx" data-p="${esc(p)}" aria-label="Remove">×</button></span>`).join('')}</div>${out}`;
+  document.querySelectorAll('#dMode button').forEach(b=>b.onclick=()=>{if(S.dmode!==b.dataset.m){S.dmode=b.dataset.m;S.dpick.clear();renderDefs()}});
+  const i=$('defq');const addPick=()=>{const n=parseNum(i.value);if(!n)return;let hit=null;
+    if(ha)hit=(HA.find(h=>norm(h.tag)===norm(n))||{}).tag;else{const k=swbsKey(n);hit=k&&(H.defs.swbs[k]||M.swbs.has(k))?k:null}
+    if(!hit){const other=ha?swbsKey(n)&&H.defs.swbs[swbsKey(n)]&&!/[A-Za-z]/.test(n):HA.find(h=>norm(h.tag)===norm(n));toast(other?`That's a ${ha?'SWBS':'higher assembly'}. Switch to ${ha?'SWBS':'Higher assemblies'} first.`:`No ${ha?'higher assembly':'SWBS'} matches "${n}"`);return}
+    S.dpick.add(hit);renderDefs();$('defq').focus()};
+  i.onchange=addPick;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPick()}};
+  document.querySelectorAll('#v-defs .cx').forEach(b=>b.onclick=()=>{S.dpick.delete(b.dataset.p);renderDefs()});if($('dClear'))$('dClear').onclick=()=>{S.dpick.clear();renderDefs()}}
+const txtL=(no,ds)=>ds?`${no} - ${ds}`:no;
+/* ---------- exports ---------- */
+function exportMeeting(){const from=S.wFrom||add(TODAY,-7),to=S.wTo||TODAY;const ev=eventsIn(from,to);const all=[...M.tags.values()];const r=rollup(all);const F=M.flags;const red=F.filter(f=>f.st==='open').length;
+  const closed=H.log.filter(x=>x.ev==='flag resolved'&&x.t.slice(0,10)>from&&x.t.slice(0,10)<=to);
+  const sum=[['Period',`${from} to ${to}`],['Latest sync',lastSync()||''],['Schedule loaded',H.prj?H.prj.loaded:'not yet'],['Equipment received in period',ev.filter(x=>x.kind==='eq'&&x.to==='RCV').length],['Equipment installed in period',ev.filter(x=>x.kind==='eq'&&x.to==='INS').length],['Cable ends done in period',ev.filter(x=>x.kind==='cab').length],
+    ['Overall complete (%)',Math.round(r.pct)],['Installed to date',both(r.cnt.INS,r.n)],['Flags open',`${F.length}: ${red} red (${pct(red,F.length)}%), ${F.length-red} yellow (${pct(F.length-red,F.length)}%)`],['Flags resolved in period',closed.length]];
+  M.segs.forEach(g=>{const ts=all.filter(t=>t.seg===g.key);if(!ts.length)return;const x=rollup(ts);sum.push([labelTxt.seg(g.key),`${Math.round(x.pct)}% complete · installed ${both(x.cnt.INS,x.n)}`])});
+  save(writeXlsx([{name:'Summary',cols:[{h:'Measure',w:42,t:'s'},{h:'Value',w:70,t:'s'}],rows:sum.map(x=>[x[0],String(x[1])])},
+    {name:'Actions',cols:[{h:'Status',w:13,t:'s'},{h:'Issue',w:90,t:'s'},{h:'Owner',w:22,t:'s'},{h:'Fix at source',w:28,t:'s'},{h:'Open (weeks)',w:13,t:'n'},{h:'Override',w:50,t:'s'}],rows:[...F.map(f=>[f.st==='ov'?'Overridden':'Open',f.what,f.owner,fixAt[f.src],f.weeks,f.st==='ov'?`${H.ovr[f.k].label} (reason: ${H.ovr[f.k].reason})`:'']),...closed.map(x=>['Resolved',x.det,x.nu,'',0,''])]},
+    {name:'Notes',cols:[{h:'Saved',w:17,t:'s'},{h:'Notes',w:100,t:'s'}],rows:H.notes.filter(n=>n.t.slice(0,10)>from&&n.t.slice(0,10)<=to).map(n=>[n.t,n.text])}]),`Integration Path - Meeting ${TODAY}.xlsx`)}
+function exportTemplate(){save(writeXlsx([
+  {name:'Read me',cols:[{h:'Integration Path - definitions workbook',w:110,t:'s'}],rows:[['Fill in the four tabs. Row 2 on each tab is an example with made-up values: replace or delete it.'],['Numbers are matched on the number only; the app shows them as "number - description".'],['Keep this workbook in your own folder and edit it whenever something changes. The app reads it each time it opens, and the history file keeps every change.'],['Segments: one row per segment. "SWBS starting with" can list several, comma-separated (e.g. 460, 490).'],['SWBS: every SWBS, its description and the engineer who owns it (default owner of its flags).'],['Tags: every equipment tag, its description and its SWBS.'],['Racks and consoles: one row per piece of equipment inside a rack or console (its higher assembly).'],['Keep the tab names and the header row as they are.']]},
+  {name:'Segments',cols:[{h:'Segment number',w:16,t:'s'},{h:'Segment name',w:36,t:'s'},{h:'SWBS starting with',w:22,t:'s'}],rows:[['420','Example Segment','420']]},
+  {name:'SWBS',cols:[{h:'SWBS',w:12,t:'s'},{h:'Description',w:40,t:'s'},{h:'Owner engineer',w:24,t:'s'}],rows:[['420.01','Example Sensor Suite','A. Example']]},
+  {name:'Tags',cols:[{h:'Tag',w:18,t:'s'},{h:'Description',w:40,t:'s'},{h:'SWBS',w:12,t:'s'}],rows:[['420.01-E0001','Example Equipment Rack','420.01']]},
+  {name:'Racks and consoles',cols:[{h:'Rack or console tag',w:22,t:'s'},{h:'Equipment tag',w:22,t:'s'}],rows:[['420.01-E0001','420.01-E0002']]}]),'Integration Path - Definitions template.xlsx')}
+const CHECKS=[
+ ['Setup','Open the app in Edge or Chrome on a PC that has never used it.','The setup screen asks "I\'m the owner" or "I\'m viewing". Nothing else shows.'],
+ ['Setup','Owner → Start new → Download template. Open it in Excel.','Five tabs: Read me, Segments, SWBS, Tags, Racks and consoles, each with a header row and one example row.'],
+ ['Setup','Connect only the definitions workbook, then "Create the history file and open". Save it in your OneDrive folder.','The app opens. Definitions tab works. The dashboard shows "connect" notes or zeros, no errors.'],
+ ['History','Open the history file in Excel (read-only).','Tabs include Log, Def SWBS, Settings. The Log has a "created" row and a definitions "start list" row.'],
+ ['Column setup','Settings → Data files → Equipment list → Connect, pick your equipment list.','The column setup shows guesses for Tag number, Tag name, SWBS and Status. Correct any that are wrong.'],
+ ['Column setup','Press Next: status words.','Every status word in your list is shown with a row count and a meaning. Installed = powered up.'],
+ ['Sync','Confirm.','Equipment status appears on the dashboard. The history Log has an equipment "start list" and one "start" row per tag; nothing shows as "changed this week".'],
+ ['Labels','Look at segments, SWBS and tags anywhere in the app.','Each shows "number - description". Long names are cut with "…" but the number never is.'],
+ ['Column setup','Connect the cable list.','The app asks whether status is once per cable or once per end, then the status words (Done / Not done).'],
+ ['Credit','Drill to a received tag with some cables done.','% complete = received % + the rest × cables done share. The tag shows its open cables.'],
+ ['Credit','Find a tag with all cables done but not marked installed.','It shows 100% and the note "All cables done, ready for power-up".'],
+ ['Credit','Find an installed tag with open cables.','It shows 100% and "Powered up, N cables still open", with the cables listed.'],
+ ['Latest sync','Close the app and open it again.','One "Allow" click opens it. The header\'s Latest sync time moves even if nothing changed.'],
+ ['Sync','Change one status in your equipment list (a test copy), save, reopen the app.','The change shows in This Week → What changed and in the history Log with today\'s date.'],
+ ['Status words','Type a new status word in the test copy, save, reopen.','A banner says the file has a new status word and nothing was synced from it. Press "Status words", choose a meaning: it syncs.'],
+ ['Swap safeguard','Settings → Data files → Change the equipment list to a very different file.','The app shows how many tags would be added and removed and asks before syncing. Cancel keeps the old file.'],
+ ['Missing file','Rename the cable list in its folder, reopen the app.','A banner says the cable list can\'t be found, with Find file. Nothing from it is written; the rest works.'],
+ ['Schedule','Schedule Update → Load Microsoft Project export, confirm the columns.','The header shows "Schedule loaded" with today\'s date. Tasks are matched to tags.'],
+ ['Schedule','Read the four group counts and the catch-up banner.','Counts with percentages for agree, status ahead, Project ahead and not yet scheduled.'],
+ ['Schedule','Download updated file. Open it in Excel, then import it into a copy of your Project file.','Changed cells are highlighted; a Changes tab lists each one. Task names are unchanged. Project imports it without errors.'],
+ ['Dates','Find a proposed date marked TBC. Enter a different (earlier) date in Project, export, load it again.','Project\'s date replaces the TBC date. A later date than the app first saw it, or a future date, is flagged red.'],
+ ['Charts','Dashboard → S-curve and burn-down.','Plan (dashed, from Project) and actual installed, with a Today marker and "N ahead/behind" in words. Hollow points include TBC dates.'],
+ ['Dashboard','Click a segment card, then a SWBS card, then a tag card.','Drills to SWBS, tags, then the tag\'s details and open cables. The breadcrumb goes back up.'],
+ ['Dashboard','Pick two segment chips, then one.','Two shows two segment cards; one goes straight to its SWBS cards. Charts follow.'],
+ ['Dashboard','Type a tag in Find a tag.','Jumps to that tag\'s details.'],
+ ['Flags','Check now.','Flags list on This Week with red counts and percentages.'],
+ ['Flags','Click a red flag: change its owner.','The owner changes and is logged in the history.'],
+ ['Flags','Override it with a reason.','It turns yellow; the numbers use the override; the Log has an "override" row. Remove override turns it red again.'],
+ ['Flags','Correct the source table so the mismatch is gone, reopen.','The flag disappears and shows once under "resolved in this period".'],
+ ['Notes','Type meeting notes, Save notes, reopen.','The notes come back and are in the history Notes tab.'],
+ ['Export','Export for meeting, open in Excel.','Summary, Actions and Notes tabs with counts and percentages.'],
+ ['Backups','Settings → Backups → choose a folder, Back up now.','A dated copy appears in the folder. Set "How many to keep" to 1 and back up again tomorrow: only one remains.'],
+ ['Viewers','Settings → Viewers see: tick This Week only.','Saved (logged in the history).'],
+ ['Viewers','On another PC or browser profile: I\'m viewing → pick the history file.','Read-only label. Dashboard plus This Week only. No Definitions or Schedule Update. Flags open but can\'t be changed. Settings shows only the history file.'],
+ ['Privacy','In Edge, press F12 → Network, reload the app and use it.','No requests leave the PC except loading the page itself.']];
+function exportChecklist(){save(writeXlsx([{name:'Checklist',cols:[{h:'#',w:5,t:'n'},{h:'Area',w:14,t:'s'},{h:'Do this',w:62,t:'s'},{h:'Expected result',w:70,t:'s'},{h:'Pass / Fail',w:11,t:'s'},{h:'Notes (what went wrong)',w:50,t:'s'}],rows:CHECKS.map((c,i)=>[i+1,c[0],c[1],c[2],'',''])},
+  {name:'Read me',cols:[{h:`Integration Path ${REV} - functionality checklist`,w:110,t:'s'}],rows:[['Work through the steps in order with test copies of your files. Mark Pass or Fail, and note what went wrong.'],['Send back the rows marked Fail (no real data in screenshots or notes).']]}]),`Integration Path ${REV} - Functionality checklist.xlsx`)}
+/* ===== start ===== */
+(function init(){
+  try{const t=lsGet('ip.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
+  $('revL').textContent=REV;$('bSet').onclick=settings;$('bHelp').onclick=()=>$('helpDlg').showModal();$('dlgX').onclick=closeModal;
+  document.querySelectorAll('dialog .x').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+  $('bTheme').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const t=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);lsSet('ip.theme',t)};
+  const _b=buildModel;window.buildModel=buildModel;
+  start();
+})();
+function fillTagList(){$('tagList').innerHTML=M?[...M.tags.values()].map(t=>`<option value="${esc(t.name?t.tag+' - '+t.name:t.tag)}">`).join(''):''}
 </script>
-</body>
-</html>
+</body></html>

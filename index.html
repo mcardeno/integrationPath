@@ -182,6 +182,8 @@ dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spaci
 .strip{flex-wrap:wrap}
 .rev{font-size:12px;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 @media (max-width:900px){.tree .tr{grid-template-columns:minmax(150px,1.6fr) minmax(110px,1fr) 60px}}
+
+.scopebar{margin:0 0 12px;padding:10px 14px}.scopebar .chip .mini{color:inherit;opacity:.8}
 </style></head><body>
 <header>
   <div class="word serif">Integration Path</div><span class="rev" id="revL"></span>
@@ -203,7 +205,8 @@ dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spaci
 <dialog id="dlg"><div class="hd"><b class="serif" style="font-size:19px" id="dlgTitle"></b><button class="btn sm" id="dlgX">Close</button></div><div class="bd" id="dlgBody"></div></dialog>
 <dialog id="helpDlg"><div class="hd"><b class="serif" style="font-size:19px">What can this do?</b><button class="btn sm x">Close</button></div><div class="bd"><dl>
  <dt>Files</dt><dd>The owner connects three live files: the definitions workbook (from the template), the equipment list and the cable list. Each time the owner opens the app it reads them and logs every change in the history file on SharePoint. Viewers only need the history file.</dd>
- <dt>Column setup</dt><dd>The app guesses which columns it needs and asks you to confirm once, including what each status word means and whether cable status is once per cable or once per end. New words or changed headers are asked about, never guessed.</dd>
+ <dt>Column setup</dt><dd>The app guesses which columns it needs and asks you to confirm once, including what each status word means and whether cable status is once per cable or once per end. A cable list with several tabs gets its own columns per tab. New words, tabs or changed headers are asked about, never guessed.</dd>
+ <dt>Locations</dt><dd>Map the equipment list's location column, then use Locations counted on the Dashboard to pick which locations are in scope. Every number follows those ticks. New locations aren't counted until you tick them.</dd>
  <dt>Rules of credit</dt><dd>Requested 0%. Received (in the lab) 20%, plus 80% × the share of the tag's cables done. Installed (powered up) or all cables done is 100%.</dd>
  <dt>Dates</dt><dd>Microsoft Project is the source of truth for dates. Where status is ahead of Project, the app proposes a date (TBC) for you to confirm in Project.</dd>
  <dt>Dashboard</dt><dd>Scorecards per segment that drill down to SWBS, tags and open cables, with an S-curve and burn-down of equipment installed against plan.</dd>
@@ -299,8 +302,8 @@ function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(
 }
 
 
-/* ===== Integration Path Rev 1 · core helpers ===== */
-const REV='Rev 1';
+/* ===== Integration Path Rev 1.05 · core helpers ===== */
+const REV='Rev 1.05';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -324,6 +327,10 @@ const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})
 function swbsKey(v){const s=cellStr(v);const m=/^\s*(\d+)(?:\s*[.\-\/_ ]\s*(\d+))?/.exec(s);if(!m)return null;let maj=m[1],min=m[2];
   if(min!=null)return maj+(min.length<2?min.padEnd(2,'0'):min);if(maj.length<=3)return maj.padStart(3,'0')+'00';return maj}
 const swbsShow=k=>k&&k.length>=5?k.slice(0,3)+'.'+k.slice(3):k||'';
+/* tags: one spelling for matching across files (spaces, letter case; 440 = 440.0 = 440.00 for number-only tags) */
+const tagKey=v=>{const s=cellStr(v).replace(/\s+/g,' ').toUpperCase();if(/^\d{1,3}(\.\d+)?$/.test(s)){const k=swbsKey(s);if(k)return swbsShow(k)}return s};
+/* status cells: any date reads as one value, so a column of dates needs one answer, not hundreds */
+const valTok=v=>{if(v==null||v==='')return '';if(typeof v==='number'&&v>=20000&&v<=80000)return '(a date)';const s=cellStr(v);if(/^\d{4}-\d{1,2}-\d{1,2}/.test(s)||/^([A-Za-z]{3}\s+)?\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(s)||/^[A-Za-z]{3,9}\.? \d{1,2},? \d{4}$/.test(s))return '(a date)';return s};
 const swFromTag=t=>{const m=/^\s*(\d{3}\s*[.\-_ ]\s*\d{1,3})/.exec(String(t||''));return m?swbsKey(m[1]):null};
 /* dates from Excel: serial numbers, ISO, M/D/YY(YY), "Mon 12/1/26 8:00 AM", "December 1, 2026"; NA/blank -> null */
 function parseDate(v){
@@ -373,17 +380,17 @@ const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 /* ===== the history file: one Excel workbook on SharePoint, written only by the owner ===== */
 const MARK='INTEGRATION PATH HISTORY';
 function newHistory(){return {ver:1,created:nowStamp(),
-  settings:{recvPct:20,viewerTabs:{week:false,lab:false},backup:{freq:'weekly',keep:12,last:null,dir:''},maps:{},files:{}},
+  settings:{recvPct:20,viewerTabs:{week:false,lab:false},backup:{freq:'weekly',keep:12,last:null,dir:''},maps:{},files:{},scope:{locs:{}}},
   log:[],eq:{},cab:{},defs:{segs:[],swbs:{},tags:{},racks:[]},prj:null,ovr:{},owners:{},flags:{},notes:[]}}
 const J=v=>JSON.stringify(v);const P=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
 function histLog(H,ev,src,key,field,old,nu,det,t){H.log.push({t:t||nowStamp(),ev,src:src||'',key:key||'',field:field||'',old:old??'',nu:nu??'',det:det||''})}
 function histBlob(H){
   const S=(name,cols,rows)=>({name,cols:cols.map(c=>typeof c==='string'?{h:c,w:18,t:'s'}:c),rows});
   return writeXlsx([
-    S('Read me',[{h:MARK,w:110,t:'s'}],[[`Version ${H.ver} · created ${H.created} · written by Integration Path ${REV}`],['This file is written by the app. Open it read-only in Excel; do not edit it.'],['Log: every change, sync, file swap, override, owner change, note and backup, with its date and time.'],['Equipment, Cables, Def … and Project: the latest state, so viewers see everything without the source files.'],['Settings: column setup, status words, credit rule, viewer tabs and backup settings.']]),
+    S('Read me',[{h:MARK,w:110,t:'s'}],[[`Version ${H.ver} · created ${H.created} · written by Integration Path ${REV}`],['This file is written by the app. Open it read-only in Excel; do not edit it.'],['Log: every change, sync, file swap, override, owner change, note and backup, with its date and time.'],['Equipment, Cables, Def … and Project: the latest state, so viewers see everything without the source files.'],['Settings: column setup, status words, locations counted, credit rule, viewer tabs and backup settings.']]),
     S('Log',[{h:'When',w:17,t:'s'},{h:'Event',w:16,t:'s'},{h:'Source',w:13,t:'s'},{h:'Item',w:22,t:'s'},{h:'Field',w:12,t:'s'},{h:'Old',w:16,t:'s'},{h:'New',w:16,t:'s'},{h:'Detail',w:60,t:'s'}],H.log.map(r=>[r.t,r.ev,r.src,r.key,r.field,String(r.old),String(r.nu),r.det])),
-    S('Equipment',['Tag','Tag name','SWBS','Status (as in the list)','Status'],Object.values(H.eq).map(e=>[e.tag,e.name,e.swbs,e.raw,e.st])),
-    S('Cables',['Cable','End A tag','End B tag','End A done','End B done','Status (as in the list)'],Object.values(H.cab).map(c=>[c.id,c.a,c.b,c.dA?'yes':'no',c.dB?'yes':'no',c.raw||''])),
+    S('Equipment',['Tag','Tag name','SWBS','Status (as in the list)','Status','Location'],Object.values(H.eq).map(e=>[e.tag,e.name,e.swbs,e.raw,e.st,e.loc||''])),
+    S('Cables',['Cable','End A tag','End B tag','End A done','End B done','Status (as in the list)','Pulled','Tab'],Object.values(H.cab).map(c=>[c.id,c.a,c.b,c.dA?'yes':'no',c.dB?'yes':'no',c.raw||'',c.p==null?'':c.p?'yes':'no',c.tab||''])),
     S('Def Segments',['Segment number','Segment name','SWBS starting with'],H.defs.segs.map(s=>[s.key,s.name,s.prefixes.join(', ')])),
     S('Def SWBS',['SWBS','Description','Owner engineer'],Object.entries(H.defs.swbs).map(([k,v])=>[swbsShow(k),v.name,v.owner])),
     S('Def Tags',['Tag','Description','SWBS'],Object.entries(H.defs.tags).map(([k,v])=>[k,v.name,v.swbs?swbsShow(v.swbs):''])),
@@ -400,10 +407,10 @@ async function histParse(buf){
   if(!rm||cellStr((rm[0]||[])[0])!==MARK)throw new Error('This is not an Integration Path history file.');
   const rows=n=>(wb[n]||[]).slice(1).filter(r=>r&&r.some(v=>v!=null&&v!==''));const s=v=>cellStr(v);
   const H=newHistory();const set=Object.fromEntries(rows('Settings').map(r=>[s(r[0]),s(r[1])]));
-  H.created=set.created||H.created;H.settings=Object.assign(H.settings,P(set.settings,{}));
+  H.created=set.created||H.created;H.settings=Object.assign(H.settings,P(set.settings,{}));H.settings.scope=H.settings.scope||{locs:{}};H.settings.scope.locs=H.settings.scope.locs||{};
   H.log=rows('Log').map(r=>({t:s(r[0]),ev:s(r[1]),src:s(r[2]),key:s(r[3]),field:s(r[4]),old:s(r[5]),nu:s(r[6]),det:s(r[7])}));
-  rows('Equipment').forEach(r=>{H.eq[s(r[0])]={tag:s(r[0]),name:s(r[1]),swbs:s(r[2]),raw:s(r[3]),st:s(r[4])}});
-  rows('Cables').forEach(r=>{H.cab[s(r[0])]={id:s(r[0]),a:s(r[1]),b:s(r[2]),dA:s(r[3])==='yes',dB:s(r[4])==='yes',raw:s(r[5])}});
+  rows('Equipment').forEach(r=>{H.eq[s(r[0])]={tag:s(r[0]),name:s(r[1]),swbs:s(r[2]),raw:s(r[3]),st:s(r[4]),loc:s(r[5])}});
+  rows('Cables').forEach(r=>{H.cab[s(r[0])]={id:s(r[0]),a:s(r[1]),b:s(r[2]),dA:s(r[3])==='yes',dB:s(r[4])==='yes',raw:s(r[5]),p:s(r[6])===''?null:s(r[6])==='yes',tab:s(r[7])}});
   H.defs.segs=rows('Def Segments').map(r=>({key:s(r[0]),name:s(r[1]),prefixes:s(r[2]).split(/[,;\s]+/).filter(Boolean)}));
   rows('Def SWBS').forEach(r=>{const k=swbsKey(r[0]);if(k)H.defs.swbs[k]={name:s(r[1]),owner:s(r[2])}});
   rows('Def Tags').forEach(r=>{H.defs.tags[s(r[0])]={name:s(r[1]),swbs:swbsKey(r[2])}});
@@ -420,13 +427,15 @@ const FIELDS={
   eq:[{k:'tag',label:'Tag number',req:1,re:[/^tag ?(no\.?|number|#|id)?$/,/tag.*(no|num|#|id)/,/equip.*(tag|no|num)/,/^tag/]},
       {k:'name',label:'Tag name',req:0,re:[/tag.*name|^name$/,/desc|name/]},
       {k:'swbs',label:'SWBS (optional: read from the tag if missing)',req:0,re:[/swbs/,/^system$/]},
-      {k:'status',label:'Status',req:1,re:[/^status$/,/status|state/]}],
+      {k:'status',label:'Status',req:1,re:[/^status$/,/status|state/]},
+      {k:'loc',label:'Location (optional: lets you pick which locations count)',req:0,re:[/^loc(ation)?$/,/locat/]}],
   cab:[{k:'id',label:'Cable number',req:1,re:[/cable.*(no|num|#|id)|^cable$/,/wire|^id$|^no\.?$|number/]},
-       {k:'a',label:'End A tag (from)',req:1,re:[/^(from|end ?a|source)( ?tag)?$/,/^from|end ?a/]},
-       {k:'b',label:'End B tag (to)',req:1,re:[/^(to|end ?b|dest(ination)?)( ?tag)?$/,/^to\b|end ?b/]},
+       {k:'a',label:'From tag (end A)',req:1,re:[/^(from|end ?a|source)( ?tag)?$/,/^from|end ?a/]},
+       {k:'b',label:'To tag (end B)',req:1,re:[/^(to|end ?b|dest(ination)?)( ?tag)?$/,/^to\b|end ?b/]},
+       {k:'pulled',label:'Pulled (optional: recorded now, used by the Rev 1.1 rules of credit)',req:0,re:[/pull/]},
        {k:'status',label:'Status (once per cable)',req:0,mode:'cable',re:[/^(cable )?status$/,/^status|term.*status/]},
-       {k:'statusA',label:'End A status',req:0,mode:'end',re:[/(from|end ?a|a).*status|status.*(from|end ?a)/]},
-       {k:'statusB',label:'End B status',req:0,mode:'end',re:[/(to|end ?b|b).*status|status.*(to|end ?b)/]}],
+       {k:'statusA',label:'Terminated from (end A)',req:0,mode:'end',re:[/term.*from|from.*term/,/(from|end ?a).*status|status.*(from|end ?a)/]},
+       {k:'statusB',label:'Terminated to (end B)',req:0,mode:'end',re:[/term.*\bto\b|\bto\b.*term/,/(\bto\b|end ?b).*status|status.*(\bto\b|end ?b)/]}],
   prj:[{k:'id',label:'ID',req:0,re:[/^id$/,/unique id/]},{k:'name',label:'Task name',req:1,re:[/^(task )?name$/,/^task$|name/]},
        {k:'start',label:'Start',req:0,re:[/^start$/,/^start/]},{k:'finish',label:'Finish',req:1,re:[/^finish$/,/^finish/]},
        {k:'bfinish',label:'Baseline finish (optional: used for the plan line)',req:0,re:[/baseline ?finish/]},
@@ -436,90 +445,178 @@ const SRCNAME={defs:'Definitions workbook',eq:'Equipment list',cab:'Cable list',
 const EQST=[['NS','Not started'],['REQ','Requested'],['RCV','Received (in the lab)'],['INS','Installed (powered up)'],['IGN','Not tracked (leave out)']];
 const EQRANK={NS:0,REQ:1,RCV:2,INS:3};const EQNAME=Object.fromEntries(EQST);
 const lc=v=>cellStr(v).toLowerCase();
-function guessCols(kind,hdr){const used=new Set(),cols={};
-  for(const f of FIELDS[kind]){for(const re of f.re){const i=hdr.findIndex((h,ix)=>h&&!used.has(ix)&&re.test(lc(h)));if(i>=0){cols[f.k]=cellStr(hdr[i]);used.add(i);break}}}
+const isBlankRow=r=>!r||!r.some(v=>v!=null&&v!=='');
+function guessCols(kind,hdr,fields){const used=new Set(),cols={};
+  for(const f of (fields||FIELDS[kind])){for(const re of f.re){const i=hdr.findIndex((h,ix)=>h&&!used.has(ix)&&re.test(lc(h)));if(i>=0){cols[f.k]=cellStr(hdr[i]);used.add(i);break}}}
   return cols}
+function bestHeader(kind,grid,fields){let best={score:-1,hdr:0,cols:{}};const F=fields||FIELDS[kind];
+  for(let r=0;r<Math.min(10,grid.length);r++){const hdr=(grid[r]||[]).map(cellStr);const cols=guessCols(kind,hdr,F);
+    const sc=Object.keys(cols).length+F.filter(f=>f.req&&cols[f.k]).length;if(sc>best.score)best={score:sc,hdr:r,cols}}
+  return best}
 function guessLayout(kind,wb){let best={score:-1};
-  for(const [sheet,grid] of Object.entries(wb)){for(let r=0;r<Math.min(10,grid.length);r++){const hdr=(grid[r]||[]).map(cellStr);const cols=guessCols(kind,hdr);
-    const sc=Object.keys(cols).length+FIELDS[kind].filter(f=>f.req&&cols[f.k]).length;if(sc>best.score)best={score:sc,sheet,hdr:r,cols}}}
+  for(const [sheet,grid] of Object.entries(wb)){const b=bestHeader(kind,grid);if(b.score>best.score)best={...b,sheet}}
   if(kind==='cab')best.mode=best.cols.statusA&&best.cols.statusB?'end':'cable';
   return best}
 const guessEqWord=w=>{const s=w.toLowerCase();return /install|power|complete|done|commission/.test(s)?'INS':/wip|receiv|deliver|in lab|arriv|on ?site|progress/.test(s)?'RCV':/request|order|\bpo\b|purchas/.test(s)?'REQ':'NS'};
-const guessCabWord=w=>/termin|done|complete|connect|^yes$|^y$|finish/i.test(w)&&!/not|un/i.test(w);
-/* resolve a saved map against a workbook: column indexes, or what's missing */
+const guessCabWord=w=>w==='(a date)'||(/termin|done|complete|connect|^yes$|^y$|^x$|^✓$|finish/i.test(w)&&!/not|un|^no$/i.test(w));
+const fieldNeeded=(kind,f,mode)=>!!(f.req||(kind==='cab'&&f.mode===mode));
+/* one sheet + header row + chosen headers -> column indexes, or what's missing */
+function resolveGrid(kind,grid,hdrRow,cols,mode,where){const hdr=(grid[hdrRow]||[]).map(cellStr);const ix={},miss=[];
+  for(const f of FIELDS[kind]){if(kind==='cab'&&f.mode&&f.mode!==mode)continue;const h=cols[f.k];const need=fieldNeeded(kind,f,mode);
+    if(!h){if(need)miss.push(f.label+(where||''));continue}const i=hdr.indexOf(h);if(i<0){miss.push(`"${h}"${where||''}`);continue}ix[f.k]=i}
+  return {ix,miss}}
+/* the cable list can have several tabs (one per segment), each with its own columns */
+function cabTabs(map){if(!map)return {};if(map.tabs)return map.tabs;if(map.sheet)return {[map.sheet]:{hdr:map.hdr,cols:map.cols}};return {}}
 function resolveMap(kind,wb,map){
+  if(kind==='cab'){const tabs=cabTabs(map);const names=Object.keys(tabs);if(!names.length)return {miss:['which tabs to read'],tabs:[],newTabs:[]};
+    const out=[],miss=[];for(const s of names){if(!wb[s]){miss.push(`the tab "${s}"`);continue}const t=tabs[s];const r=resolveGrid(kind,wb[s],t.hdr,t.cols,map.mode,` (tab "${s}")`);miss.push(...r.miss);out.push({sheet:s,grid:wb[s],hdr:t.hdr,ix:r.ix})}
+    const skip=new Set(map.skip||[]);const newTabs=Object.keys(wb).filter(s=>!tabs[s]&&!skip.has(s));
+    return {tabs:out,miss,newTabs}}
   if(!map||!wb[map.sheet])return {miss:['the sheet "'+(map&&map.sheet||'?')+'"']};
-  const grid=wb[map.sheet];const hdr=(grid[map.hdr]||[]).map(cellStr);const ix={},miss=[];
-  for(const f of FIELDS[kind]){const h=map.cols[f.k];const needed=f.req||(kind==='cab'&&f.mode===map.mode&&(f.k!=='status'||map.mode==='cable'));
-    if(!h){if(needed)miss.push(f.label);continue}const i=hdr.indexOf(h);if(i<0){if(needed||h)miss.push(`"${h}"`);continue}ix[f.k]=i}
-  return {grid,ix,miss}}
+  const grid=wb[map.sheet];const r=resolveGrid(kind,grid,map.hdr,map.cols,map.mode);return {grid,ix:r.ix,miss:r.miss}}
+const LOCBLANK='(blank)';const locOf=v=>cellStr(v)||LOCBLANK;
 function parseSource(kind,wb,map){
   if(kind==='defs')return parseDefs(wb);
   const r=resolveMap(kind,wb,map);if(r.miss&&r.miss.length)return {miss:r.miss};
-  const {grid,ix}=r;const body=grid.slice(map.hdr+1).map((row,i)=>({row:row||[],n:map.hdr+2+i})).filter(x=>x.row.some(v=>v!=null&&v!==''));
-  const g=(row,k)=>ix[k]==null?null:row[ix[k]];const words=map.words||{};const unknown=new Set();const recs={};
-  if(kind==='eq'){for(const {row} of body){const tag=cellStr(g(row,'tag'));if(!tag)continue;const raw=cellStr(g(row,'status'));
+  const words=map.words||{};const unknown=new Set();const recs={};
+  const rowsOf=(grid,hdr)=>grid.slice(hdr+1).map((row,i)=>({row:row||[],n:hdr+2+i})).filter(x=>!isBlankRow(x.row));
+  if(kind==='cab'){let dup=0;
+    for(const t of r.tabs){const g=(row,k)=>t.ix[k]==null?null:row[t.ix[k]];
+      for(const {row} of rowsOf(t.grid,t.hdr)){const id=cellStr(g(row,'id'));if(!id)continue;const a=tagKey(g(row,'a')),b=tagKey(g(row,'b'));
+        const w=k=>{const raw=valTok(g(row,k));if(!(raw in words))unknown.add(raw);return {raw,d:!!words[raw]}};
+        const p=t.ix.pulled==null?null:w('pulled').d;
+        let rec;if(map.mode==='end'){const A=w('statusA'),B=w('statusB');rec={id,a,b,dA:A.d,dB:B.d,raw:A.raw+' / '+B.raw}}
+        else{const S=w('status');rec={id,a,b,dA:S.d,dB:S.d,raw:S.raw}}
+        rec.p=p;rec.tab=t.sheet;if(recs[id])dup++;else recs[id]=rec}}
+    return {recs,unknown:[...unknown],newTabs:r.newTabs,dup}}
+  const {grid,ix}=r;const body=rowsOf(grid,map.hdr);const g=(row,k)=>ix[k]==null?null:row[ix[k]];
+  if(kind==='eq'){const locs={};for(const {row} of body){const tag=tagKey(g(row,'tag'));if(!tag)continue;const raw=valTok(g(row,'status'));
       if(!(raw in words))unknown.add(raw);const st=words[raw];if(st==='IGN')continue;
-      recs[tag]={tag,name:cellStr(g(row,'name')),swbs:swbsKey(g(row,'swbs'))||swFromTag(tag)||'',raw,st:st||'NS'}}}
-  else if(kind==='cab'){for(const {row} of body){const id=cellStr(g(row,'id'));if(!id)continue;const a=cellStr(g(row,'a')),b=cellStr(g(row,'b'));
-      const w=k=>{const raw=cellStr(g(row,k));if(!(raw in words))unknown.add(raw);return {raw,d:!!words[raw]}};
-      if(map.mode==='end'){const A=w('statusA'),B=w('statusB');recs[id]={id,a,b,dA:A.d,dB:B.d,raw:A.raw+' / '+B.raw}}
-      else{const S=w('status');recs[id]={id,a,b,dA:S.d,dB:S.d,raw:S.raw}}}}
-  else if(kind==='prj'){const tasks=[];for(const {row,n} of body){const name=cellStr(g(row,'name'));if(!name)continue;
+      const loc=ix.loc==null?'':locOf(g(row,'loc'));if(loc)locs[loc]=(locs[loc]||0)+1;
+      recs[tag]={tag,name:cellStr(g(row,'name')),swbs:swbsKey(g(row,'swbs'))||swFromTag(tag)||'',raw,st:st||'NS',loc}}
+    return {recs,unknown:[...unknown],locs,hasLoc:ix.loc!=null}}
+  if(kind==='prj'){const tasks=[];for(const {row,n} of body){const name=cellStr(g(row,'name'));if(!name)continue;
       tasks.push({row:n,id:cellStr(g(row,'id')),name,tag:null,start:parseDate(g(row,'start')),finish:parseDate(g(row,'finish')),bfinish:parseDate(g(row,'bfinish')),as:parseDate(g(row,'as')),af:parseDate(g(row,'af')),pc:pctNum(g(row,'pc'))})}
     return {tasks,grid,ix}}
   return {recs,unknown:[...unknown]};
 }
+/* definitions workbook: each tab read by its header names, never by column position */
+const DEFTABS={
+  'Segments':[{k:'key',label:'Segment number',req:1,re:[/^segment ?(no\.?|num(ber)?|#)$/,/segment.*(no|num|#)/,/^segment$/]},{k:'name',label:'Segment name',req:1,re:[/segment name|^name$/,/name|desc/]},{k:'pre',label:'SWBS starting with',req:0,re:[/start|prefix|swbs/]}],
+  'SWBS':[{k:'key',label:'SWBS',req:1,re:[/^swbs ?(no\.?|num(ber)?|#)?$/,/^swbs/]},{k:'name',label:'Description',req:1,re:[/desc|name/]},{k:'owner',label:'Owner engineer',req:0,re:[/owner|engineer/]}],
+  'Tags':[{k:'tag',label:'Tag',req:1,re:[/^tag ?(no\.?|num(ber)?|#)?$/,/^tag/]},{k:'name',label:'Description',req:1,re:[/desc|name/]},{k:'swbs',label:'SWBS',req:0,re:[/swbs/]}],
+  'Racks and consoles':[{k:'ha',label:'Rack or console tag',req:1,re:[/rack|console|higher|assembl|parent/]},{k:'unit',label:'Equipment tag',req:1,re:[/equip|unit|child|component|^tag/]}]};
 function parseDefs(wb){
-  const need=['Segments','SWBS','Tags','Racks and consoles'];const miss=need.filter(n=>!wb[n]);if(miss.length)return {miss:miss.map(m=>`the "${m}" tab (use the definitions template)`)};
-  const rows=n=>wb[n].slice(1).filter(r=>r&&r.some(v=>v!=null&&v!=='')).filter(r=>!/^example\b/i.test(cellStr(r[1])));const s=cellStr;
-  const d={segs:rows('Segments').map(r=>({key:s(r[0]),name:s(r[1]),prefixes:(s(r[2])||s(r[0])).split(/[,;\s]+/).filter(Boolean)})),swbs:{},tags:{},racks:[]};
-  rows('SWBS').forEach(r=>{const k=swbsKey(r[0]);if(k)d.swbs[k]={name:s(r[1]),owner:s(r[2])}});
-  rows('Tags').forEach(r=>{if(s(r[0]))d.tags[s(r[0])]={name:s(r[1]),swbs:swbsKey(r[2])||swFromTag(r[0])}});
-  d.racks=wb['Racks and consoles'].slice(1).filter(r=>r&&s(r[0])&&s(r[1])&&!/^example/i.test(s(r[0]))).map(r=>[s(r[0]),s(r[1])]).filter(([a,b])=>!(a==='420.01-E0001'&&b==='420.01-E0002'));
+  const miss=Object.keys(DEFTABS).filter(n=>!wb[n]).map(m=>`the "${m}" tab (use the definitions template)`);if(miss.length)return {miss};
+  const T={};for(const [tab,F] of Object.entries(DEFTABS)){const b=bestHeader('defs',wb[tab],F);const hdr=(wb[tab][b.hdr]||[]).map(cellStr);const ix={};
+    for(const f of F){const i=b.cols[f.k]!=null?hdr.indexOf(b.cols[f.k]):-1;if(i<0){if(f.req)miss.push(`a "${f.label}" column in the "${tab}" tab`);continue}ix[f.k]=i}
+    T[tab]=wb[tab].slice(b.hdr+1).filter(r=>!isBlankRow(r)).map(r=>{const o={};for(const k in ix)o[k]=r[ix[k]];return o})}
+  if(miss.length)return {miss};const s=cellStr;const ex=v=>/^example\b/i.test(s(v));
+  const d={segs:T['Segments'].filter(r=>s(r.key)&&!ex(r.name)).map(r=>({key:s(r.key),name:s(r.name),prefixes:(s(r.pre)||s(r.key)).split(/[,;\s]+/).filter(Boolean)})),swbs:{},tags:{},racks:[]};
+  T['SWBS'].filter(r=>!ex(r.name)).forEach(r=>{const k=swbsKey(r.key);if(k)d.swbs[k]={name:s(r.name),owner:s(r.owner)}});
+  T['Tags'].filter(r=>!ex(r.name)).forEach(r=>{const t=tagKey(r.tag);if(t)d.tags[t]={name:s(r.name),swbs:swbsKey(r.swbs)||swFromTag(t)}});
+  d.racks=T['Racks and consoles'].map(r=>[tagKey(r.ha),tagKey(r.unit)]).filter(([a,b])=>a&&b&&!/^EXAMPLE/.test(a)&&!(a==='420.01-E0001'&&b==='420.01-E0002'));
   return {defs:d};
 }
+/* checks on the definitions that point at a likely entry slip (shown in setup and as definitions gaps) */
+function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);const has=new Set();
+  const ha=uniq(d.racks.map(r=>r[0]));const swLike=ha.filter(t=>/^\d{3}\.\d{2}$/.test(t)&&d.swbs[swbsKey(t)]);
+  if(swLike.length)W.push(`Racks and consoles: ${both(swLike.length,ha.length)} higher assemblies look like SWBS numbers, not tags (e.g. ${swLike.slice(0,3).join(', ')}). Check the "Rack or console tag" column.`);
+  const unk=uniq(d.racks.flat()).filter(t=>!known(t)&&!swLike.includes(t));
+  if(unk.length)W.push(`Racks and consoles: ${unk.length} tag${unk.length===1?' is':'s are'} in neither the Tags tab nor the equipment list (e.g. ${unk.slice(0,3).join(', ')}).`);
+  return W}
+/* words: what each status value means (one table for all the columns and tabs it came from) */
+function wordsDialog(kind,m,cnt,back,done){
+  const W=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);W.forEach(w=>{if(!(w in m.words))m.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+  $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">${kind==='eq'?'Say what each status word means. Installed means powered up.':'Say which values mean pulled or terminated (done). "(a date)" stands for any date in the cell.'} New values that appear later are asked about once, never guessed.</p>
+   <div class="scroll" style="max-height:52vh"><table class="fixed"><thead><tr><th>Value in the list</th><th style="width:130px" class="n">Cells</th><th style="width:40%">Means</th></tr></thead><tbody>${W.map(w=>`<tr><td>${w?esc(w):'<span class="muted">(blank)</span>'}</td><td class="n">${both(cnt[w],tot)}</td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${m.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:`<select data-w="${esc(w)}"><option value="1" ${m.words[w]?'selected':''}>Done</option><option value="0" ${!m.words[w]?'selected':''}>Not done</option></select>`}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csBack">Back</button><button class="btn fill" id="csOk">Confirm</button></div>`;
+  document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{m.words[s.dataset.w]=kind==='eq'?s.value:s.value==='1'});
+  $('csBack').onclick=back;$('csOk').onclick=done}
 /* the column setup dialog: shows the app's guesses; you confirm or correct once */
-function columnSetup(kind,wb,old){return new Promise(res=>{
-  const g=guessLayout(kind,wb);const fits=old&&wb[old.sheet]&&!resolveMap(kind,wb,old).miss.length;const m=fits?JSON.parse(JSON.stringify(old)):{sheet:g.sheet,hdr:g.hdr,cols:g.cols,mode:g.mode||null,words:(old&&old.words)||{}};
-  const draw=()=>{const grid=wb[m.sheet]||[];const hdr=(grid[m.hdr]||[]).map(cellStr).filter(Boolean);
-    const fields=FIELDS[kind].filter(f=>kind!=='cab'||!f.mode||f.mode===m.mode);
+function columnSetup(kind,wb,old){if(kind==='cab')return cabSetup(wb,old);return new Promise(res=>{
+  const g=guessLayout(kind,wb);const fits=old&&wb[old.sheet]&&!resolveMap(kind,wb,old).miss.length;const m=fits?JSON.parse(JSON.stringify(old)):{sheet:g.sheet,hdr:g.hdr,cols:g.cols,mode:null,words:(old&&old.words)||{}};
+  const draw=()=>{const grid=wb[m.sheet]||[];const hdr=(grid[m.hdr]||[]).map(cellStr).filter(Boolean);const fields=FIELDS[kind];
     const sel=f=>`<select data-k="${f.k}"><option value="">${f.req?'— pick a column —':'(none)'}</option>${hdr.map(h=>`<option ${m.cols[f.k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select>`;
     const r0=resolveMap(kind,wb,m);const prev=(r0.grid||[]).slice(m.hdr+1,m.hdr+4).filter(r=>r&&r.length);
     $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">The app guessed which column holds each field. Check them, correct any that are wrong, and confirm. This is asked once, and again only if a header changes.</p>
      <div class="ctrls"><label>Sheet<select id="csSheet">${Object.keys(wb).map(s=>`<option ${s===m.sheet?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Header row<select id="csHdr">${[...Array(10)].map((_,i)=>`<option value="${i}" ${i===m.hdr?'selected':''}>Row ${i+1}</option>`).join('')}</select></label></div>
-     ${kind==='cab'?`<fieldset class="fs"><legend>Is cable status recorded once per cable, or once per end?</legend><label class="chk"><input type="radio" name="csMode" value="cable" ${m.mode==='cable'?'checked':''}> Once per cable: a cable counts as done for both its tags</label><label class="chk"><input type="radio" name="csMode" value="end" ${m.mode==='end'?'checked':''}> Once per end: each tag counts only its own end</label></fieldset>`:''}
      <table class="fixed"><tbody>${fields.map(f=>`<tr><td style="width:45%"><b>${esc(f.label)}</b>${f.req?' <span class="muted">(needed)</span>':''}</td><td>${sel(f)}</td></tr>`).join('')}</tbody></table>
      ${prev.length&&r0.ix?`<h4>First rows, as the app reads them</h4><div class="scroll" style="max-height:160px"><table><thead><tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<th>${esc(f.label.split(' (')[0])}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<td>${esc(cellStr(r[r0.ix[f.k]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
-     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csCancel">Cancel</button><button class="btn fill" id="csNext">Next: status words</button></div>`;
-    $('csSheet').onchange=e=>{m.sheet=e.target.value;const gg=guessLayout(kind,{[m.sheet]:wb[m.sheet]});m.hdr=gg.hdr;m.cols=gg.cols;if(kind==='cab')m.mode=gg.mode;draw()};
-    $('csHdr').onchange=e=>{m.hdr=+e.target.value;const gg=guessCols(kind,(wb[m.sheet][m.hdr]||[]).map(cellStr));m.cols=gg;draw()};
-    document.querySelectorAll('#dlgBody input[name=csMode]').forEach(r=>r.onchange=()=>{m.mode=r.value;draw()});
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csCancel">Cancel</button><button class="btn fill" id="csNext">${kind==='prj'?'Confirm':'Next: status words'}</button></div>`;
+    $('csSheet').onchange=e=>{m.sheet=e.target.value;const gg=bestHeader(kind,wb[m.sheet]);m.hdr=gg.hdr;m.cols=gg.cols;draw()};
+    $('csHdr').onchange=e=>{m.hdr=+e.target.value;m.cols=guessCols(kind,(wb[m.sheet][m.hdr]||[]).map(cellStr));draw()};
     document.querySelectorAll('#dlgBody select[data-k]').forEach(s=>s.onchange=()=>{m.cols[s.dataset.k]=s.value||undefined;if(!s.value)delete m.cols[s.dataset.k];draw()});
     $('csCancel').onclick=()=>{closeModal();res(null)};
     $('csNext').onclick=()=>{const r=resolveMap(kind,wb,m);if(r.miss.length){toast('Pick a column for: '+r.miss.join(', '));return}if(kind==='prj'){closeModal();res(m);return}words()};};
-  const words=()=>{const r=resolveMap(kind,wb,m);const cnt={};const ks=kind==='eq'?['status']:m.mode==='end'?['statusA','statusB']:['status'];
-    for(const row of r.grid.slice(m.hdr+1))if(row&&row.some(v=>v!=null&&v!=='')&&cellStr(row[r.ix[kind==='eq'?'tag':'id']]))for(const k of ks){const w=cellStr(row[r.ix[k]]);cnt[w]=(cnt[w]||0)+1}
-    const W=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);W.forEach(w=>{if(!(w in m.words))m.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});
-    $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">${kind==='eq'?'Say what each status word means. Installed means powered up.':'Say which status words mean the cable (or end) is done.'} New words that appear later are asked about once, never guessed.</p>
-     <table class="fixed"><thead><tr><th>Word in the list</th><th style="width:90px" class="n">Rows</th><th style="width:44%">Means</th></tr></thead><tbody>${W.map(w=>`<tr><td>${w?esc(w):'<span class="muted">(blank)</span>'}</td><td class="n">${both(cnt[w],Object.values(cnt).reduce((a,b)=>a+b,0))}</td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${m.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:`<select data-w="${esc(w)}"><option value="1" ${m.words[w]?'selected':''}>Done</option><option value="0" ${!m.words[w]?'selected':''}>Not done</option></select>`}</td></tr>`).join('')}</tbody></table>
-     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csBack">Back</button><button class="btn fill" id="csOk">Confirm</button></div>`;
-    document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{m.words[s.dataset.w]=kind==='eq'?s.value:s.value==='1'});
-    $('csBack').onclick=draw;$('csOk').onclick=()=>{closeModal();res(m)}};
+  const words=()=>{const r=resolveMap(kind,wb,m);const cnt={};
+    for(const row of r.grid.slice(m.hdr+1))if(!isBlankRow(row)&&cellStr(row[r.ix.tag])){const w=valTok(row[r.ix.status]);cnt[w]=(cnt[w]||0)+1}
+    wordsDialog(kind,m,cnt,draw,()=>{closeModal();res(m)})};
   modal(`Column setup · ${SRCNAME[kind]}`,'',()=>draw(),true);
 })}
-/* new status words met during a sync: asked once, never guessed */
+/* cable list setup: tick the tabs to read; each ticked tab gets its own columns (tabs with the same headers fill in by themselves) */
+function cabSetup(wb,old){return new Promise(res=>{
+  const sheets=Object.keys(wb);const m=old?JSON.parse(JSON.stringify(old)):{words:{}};m.words=m.words||{};m.tabs=cabTabs(m);delete m.sheet;delete m.hdr;delete m.cols;m.skip=m.skip||[];
+  const fresh=!Object.keys(m.tabs).length;
+  if(!m.mode){const g=guessLayout('cab',wb);m.mode=g.mode||'end'}
+  const fitsTab=(s,t)=>wb[s]&&!resolveGrid('cab',wb[s],t.hdr,t.cols,m.mode).miss.length;
+  const autoTab=s=>{for(const t of Object.values(m.tabs)){if(fitsTab(s,t))return {hdr:t.hdr,cols:{...t.cols},auto:true}}const b=bestHeader('cab',wb[s]);return {hdr:b.hdr,cols:b.cols}};
+  // first time: tick every tab that looks like a cable list; later: keep what was chosen
+  if(fresh){for(const s of sheets){const b=bestHeader('cab',wb[s]);if(b.cols.id&&b.cols.a&&b.cols.b)m.tabs[s]={hdr:b.hdr,cols:b.cols};else m.skip.push(s)}}
+  for(const s of Object.keys(m.tabs))if(!wb[s])delete m.tabs[s];
+  // a different file than at setup: if no tab fits any more, guess again (layout and columns) rather than keep the old answer
+  if(!fresh&&Object.keys(m.tabs).length&&!Object.keys(m.tabs).some(x=>fitsTab(x,m.tabs[x]))){m.mode=guessLayout('cab',wb).mode||m.mode;for(const x of Object.keys(m.tabs)){const b=bestHeader('cab',wb[x]);m.tabs[x]={hdr:b.hdr,cols:b.cols}}}
+  else for(const x of Object.keys(m.tabs))if(!fitsTab(x,m.tabs[x]))m.tabs[x]=autoTab(x);
+  const newTabs=sheets.filter(s=>!m.tabs[s]&&!m.skip.includes(s));
+  let cur=Object.keys(m.tabs).find(s=>!fitsTab(s,m.tabs[s]))||newTabs[0]||Object.keys(m.tabs)[0]||sheets[0];
+  const rowsIn=s=>{const t=m.tabs[s];if(!t)return 0;return wb[s].slice(t.hdr+1).filter(r=>!isBlankRow(r)).length};
+  const draw=()=>{const ticked=sheets.filter(s=>m.tabs[s]);const t=m.tabs[cur];
+    const fields=FIELDS.cab.filter(f=>!f.mode||f.mode===m.mode);
+    const hdr=t?(wb[cur][t.hdr]||[]).map(cellStr).filter(Boolean):[];
+    const sel=f=>`<select data-k="${f.k}"><option value="">${fieldNeeded('cab',f,m.mode)?'— pick a column —':'(none)'}</option>${hdr.map(h=>`<option ${t.cols[f.k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select>`;
+    const r0=t?resolveGrid('cab',wb[cur],t.hdr,t.cols,m.mode):{ix:{},miss:[]};const prev=t?wb[cur].slice(t.hdr+1).filter(r=>!isBlankRow(r)).slice(0,3):[];
+    $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">Tick the tabs to read; the app combines them into one cable list. Each tab has its own columns: the app guessed them, and a tab with the same headers as one you've set fills in by itself. A tab added later is asked about, never guessed.</p>
+     <fieldset class="fs"><legend>Is termination recorded once per cable, or once per end?</legend><label class="chk"><input type="radio" name="csMode" value="end" ${m.mode==='end'?'checked':''}> Once per end (Terminated from / Terminated to): each tag counts only its own end</label><label class="chk"><input type="radio" name="csMode" value="cable" ${m.mode==='cable'?'checked':''}> Once per cable: a cable counts as done for both its tags</label></fieldset>
+     <h4>Tabs</h4><table class="fixed"><tbody>${sheets.map(s=>{const on=!!m.tabs[s];const ok=on&&fitsTab(s,m.tabs[s]);return `<tr class="${s===cur?'hl':''}"><td style="width:34px"><input type="checkbox" data-tab="${esc(s)}" ${on?'checked':''} aria-label="Read ${esc(s)}"></td><td><b>${esc(s)}</b>${newTabs.includes(s)?' <span class="tbc">new</span>':''}</td><td style="width:38%">${!on?'<span class="muted">Not read</span>':ok?`<span class="okf">✓ columns set</span> <span class="mini">${rowsIn(s).toLocaleString()} rows</span>`:'<b class="down">Needs columns</b>'}</td><td style="width:90px;text-align:right">${on?`<button class="btn sm" data-cur="${esc(s)}">${s===cur?'Editing':'Columns'}</button>`:''}</td></tr>`}).join('')}</tbody></table>
+     ${t?`<h4>Columns in "${esc(cur)}"</h4><div class="ctrls"><label>Header row<select id="csHdr">${[...Array(10)].map((_,i)=>`<option value="${i}" ${i===t.hdr?'selected':''}>Row ${i+1}</option>`).join('')}</select></label></div>
+     <table class="fixed"><tbody>${fields.map(f=>`<tr><td style="width:45%"><b>${esc(f.label)}</b>${fieldNeeded('cab',f,m.mode)?' <span class="muted">(needed)</span>':''}</td><td>${sel(f)}</td></tr>`).join('')}</tbody></table>
+     ${prev.length?`<h4>First rows, as the app reads them</h4><div class="scroll" style="max-height:150px"><table><thead><tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<th>${esc(f.label.split(' (')[0])}</th>`).join('')}</tr></thead><tbody>${prev.map(r=>`<tr>${fields.filter(f=>r0.ix[f.k]!=null).map(f=>`<td>${esc(cellStr(r[r0.ix[f.k]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}`:'<p class="note">Tick at least one tab.</p>'}
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csCancel">Cancel</button><button class="btn fill" id="csNext">Next: status values</button></div>`;
+    document.querySelectorAll('#dlgBody input[name=csMode]').forEach(r=>r.onchange=()=>{m.mode=r.value;draw()});
+    document.querySelectorAll('#dlgBody [data-tab]').forEach(x=>x.onchange=()=>{const s=x.dataset.tab;if(x.checked){m.tabs[s]=autoTab(s);m.skip=m.skip.filter(y=>y!==s);cur=s}else{delete m.tabs[s];if(!m.skip.includes(s))m.skip.push(s);if(cur===s)cur=sheets.find(y=>m.tabs[y])||s}draw()});
+    document.querySelectorAll('#dlgBody [data-cur]').forEach(x=>x.onclick=()=>{cur=x.dataset.cur;draw()});
+    if($('csHdr'))$('csHdr').onchange=e=>{t.hdr=+e.target.value;t.cols=guessCols('cab',(wb[cur][t.hdr]||[]).map(cellStr));draw()};
+    document.querySelectorAll('#dlgBody select[data-k]').forEach(s=>s.onchange=()=>{if(s.value)t.cols[s.dataset.k]=s.value;else delete t.cols[s.dataset.k];
+      // the same headers in other ticked tabs that don't fit yet: fill them in too
+      for(const o of Object.keys(m.tabs))if(o!==cur&&!fitsTab(o,m.tabs[o])&&fitsTab(o,t))m.tabs[o]={hdr:t.hdr,cols:{...t.cols}};draw()});
+    $('csCancel').onclick=()=>{closeModal();res(null)};
+    $('csNext').onclick=()=>{const r=resolveMap('cab',wb,m);if(!Object.keys(m.tabs).length){toast('Tick at least one tab');return}if(r.miss.length){const bad=Object.keys(m.tabs).find(s=>!fitsTab(s,m.tabs[s]));if(bad)cur=bad;draw();toast('Pick a column for: '+r.miss.join(', '),6000);return}words()}};
+  const words=()=>{const r=resolveMap('cab',wb,m);const cnt={};const ks=[...(m.mode==='end'?['statusA','statusB']:['status']),'pulled'];
+    for(const t of r.tabs)for(const row of t.grid.slice(t.hdr+1))if(!isBlankRow(row)&&cellStr(row[t.ix.id]))for(const k of ks)if(t.ix[k]!=null){const w=valTok(row[t.ix[k]]);cnt[w]=(cnt[w]||0)+1}
+    for(const s of Object.keys(m.tabs))delete m.tabs[s].auto;
+    for(const s of sheets)if(!m.tabs[s]&&!m.skip.includes(s))m.skip.push(s); // left unticked = answered: not read
+    wordsDialog('cab',m,cnt,draw,()=>{closeModal();res(m)})};
+  modal('Column setup · Cable list','',()=>draw(),true);
+})}
+/* new status values met during a sync: asked once, never guessed */
 function askWords(kind,map,unknown){return new Promise(res=>{
   unknown.forEach(w=>{if(!(w in map.words))map.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});
-  modal(`New status word${unknown.length>1?'s':''} · ${SRCNAME[kind]}`,`<p class="note" style="margin-top:0">The ${SRCNAME[kind].toLowerCase()} has ${unknown.length} status word${unknown.length>1?'s':''} the app hasn't seen before. Nothing from this file is synced until you say what ${unknown.length>1?'they mean':'it means'}.</p>
+  modal(`New status value${unknown.length>1?'s':''} · ${SRCNAME[kind]}`,`<p class="note" style="margin-top:0">The ${SRCNAME[kind].toLowerCase()} has ${unknown.length} status value${unknown.length>1?'s':''} the app hasn't seen before. Nothing from this file is synced until you say what ${unknown.length>1?'they mean':'it means'}.</p>
    <table class="fixed"><tbody>${unknown.map(w=>`<tr><td><b>${w?esc(w):'(blank)'}</b></td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${map.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:`<select data-w="${esc(w)}"><option value="1" ${map.words[w]?'selected':''}>Done</option><option value="0" ${!map.words[w]?'selected':''}>Not done</option></select>`}</td></tr>`).join('')}</tbody></table>
    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="awLater">Not now</button><button class="btn fill" id="awOk">Confirm</button></div>`,()=>{
     document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{map.words[s.dataset.w]=kind==='eq'?s.value:s.value==='1'});
     $('awLater').onclick=()=>{unknown.forEach(w=>delete map.words[w]);closeModal();res(false)};$('awOk').onclick=()=>{closeModal();res(true)}})})}
+/* locations: which ones count; new ones are asked about, never counted until you say so */
+function askLocs(locs,counts){return new Promise(res=>{const sc=H.settings.scope;const tot=Object.values(counts).reduce((a,b)=>a+b,0);
+  modal(`New location${locs.length>1?'s':''} · Equipment list`,`<p class="note" style="margin-top:0">The equipment list has ${locs.length} location${locs.length>1?'s':''} the app hasn't seen before. Tick the ones that are part of this scope. Unticked locations aren't counted; you can change this any time with the location switch on the Dashboard.</p>
+   <div class="scroll" style="max-height:50vh"><table class="fixed"><tbody>${locs.sort(natural).map(l=>`<tr><td style="width:34px"><input type="checkbox" data-loc="${esc(l)}" aria-label="Count ${esc(l)}"></td><td><b>${esc(l)}</b></td><td class="n" style="width:140px">${both(counts[l]||0,tot)} tags</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="alLater">Not now (don't count them)</button><button class="btn fill" id="alOk">Confirm</button></div>`,b=>{
+    const fin=use=>{for(const l of locs)sc.locs[l]=use?!!b.querySelector(`[data-loc="${CSS.escape(l)}"]`).checked:false;closeModal();res(true)};
+    $('alLater').onclick=()=>fin(false);$('alOk').onclick=()=>fin(true)},true)})}
 /* ===== the model: statuses, dates, % complete and flags, rebuilt from the history ===== */
 let H=null,M=null;
 function buildModel(){
-  const m={tags:new Map(),segs:[],swbs:new Map(),cab:new Map(),tl:new Map(),ctl:new Map(),task:new Map(),tasks:[],flags:[],notes:{ready:[],open:[]},gaps:[],unsched:[],projOnly:[]};
+  const m={out:new Map(),tags:new Map(),segs:[],swbs:new Map(),cab:new Map(),tl:new Map(),ctl:new Map(),task:new Map(),tasks:[],flags:[],notes:{ready:[],open:[]},gaps:[],unsched:[],projOnly:[]};
   const D=H.defs;const ovr=H.ovr;
   // overrides on top of the tables (numbers only; checks read the raw tables)
   const stOvr={},endOvr={},tagMap={};
@@ -536,19 +633,24 @@ function buildModel(){
     if(r.src==='equipment'&&r.field==='status'){if(!m.tl.has(r.key))m.tl.set(r.key,[]);m.tl.get(r.key).push([d,r.nu])}
     else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')){const k=r.key+'|'+r.field[1];if(!m.ctl.has(k))m.ctl.set(k,[]);m.ctl.get(k).push([d,r.nu==='1'])}}
   m.since=H.log.length?H.log[0].t.slice(0,10):TODAY;
-  // tags
-  for(const e of Object.values(H.eq)){const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
+  // tags (only the locations ticked on the location switch count, when the location column is set up)
+  H.settings.scope=H.settings.scope||{locs:{}};const sOn=scopeOn(),SL=H.settings.scope.locs;m.scopeOn=sOn;
+  for(const e of Object.values(H.eq).sort((x,y)=>natural(x.tag,y.tag))){if(sOn&&!SL[e.loc||LOCBLANK]){m.out.set(e.tag,e.loc||LOCBLANK);continue}const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
     const t={tag:e.tag,name:dt.name||e.name||'',hasDef:!!(dt.name),swbs:sw,seg:segFor(sw),raw:e.st,st:stOvr[e.tag]||e.st,cab:[]};m.tags.set(e.tag,t);
     if(!m.swbs.has(sw))m.swbs.set(sw,{key:sw,name:(D.swbs[sw]||{}).name||'',owner:(D.swbs[sw]||{}).owner||'',seg:t.seg})}
   for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k))m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
   // cables (ends remapped by overrides)
   for(const c of Object.values(H.cab)){const a=tagMap[c.a]||c.a,b=tagMap[c.b]||c.b;const x={...c,a,b,rawA:c.a,rawB:c.b};m.cab.set(c.id,x);
     [['A',a],['B',b]].forEach(([end,t])=>{const tt=m.tags.get(t);if(tt)tt.cab.push([c.id,end])})}
+  for(const t of m.tags.values())t.cab.sort((x,y)=>natural(x[0],y[0]));
+  m.segs.sort((a,b)=>natural(a.key,b.key));m.swbs=new Map([...m.swbs.entries()].sort((a,b)=>natural(a[0],b[0])));
+  m.cabIn=[...m.cab.values()].filter(c=>!(m.out.has(c.a)&&m.out.has(c.b))).length;
   // Project tasks matched to tags by tag number found in the task name
-  if(H.prj){const idx=new Map([...m.tags.keys()].map(t=>[norm(t),t]));
+  if(H.prj){const idx=new Map([...m.tags.keys(),...m.out.keys()].map(t=>[norm(t),t]));
     for(const t of H.prj.tasks){const toks=(t.name.match(/\d{3}[.\-_ ]?\d{1,3}\s*-\s*[A-Za-z]*\d+[A-Za-z0-9]*/g)||[]);let hit=null,tagLike=null;
       for(const k of toks){tagLike=tagLike||k.replace(/\s+/g,'');const n=norm(k);if(idx.has(n)){hit=idx.get(n);break}}
       if(!hit){const n=norm(t.name);for(const [nt,tag] of idx)if(nt.length>6&&n.includes(nt)){hit=tag;break}}
+      if(hit&&m.out.has(hit)){t.tag=null;t.out=true;m.tasks.push(t);continue}
       t.tag=hit;m.tasks.push(t);if(hit){if(!m.task.has(hit))m.task.set(hit,t)}else if(tagLike)m.projOnly.push({...t,tagLike})}
     for(const t of m.tags.keys())if(!m.task.has(t))m.unsched.push(t)}
   M=m;computeDates();computeFlags();computeGaps();
@@ -577,7 +679,7 @@ const fixAt={eq:'Equipment list',cab:'Cable list',both:'Cable list or equipment 
 function computeFlags(){const F=[];const T=TODAY;const L=t=>labelTxt.tag(t);
   const rawSt=t=>(H.eq[t]||{}).st;
   for(const c of Object.values(H.cab)){
-    for(const [end,t] of [['A',c.a],['B',c.b]]){const e=H.eq[t];
+    for(const [end,t] of [['A',c.a],['B',c.b]]){const e=H.eq[t];if(M.out.has(t))continue;if(M.out.has(c.a)&&M.out.has(c.b))continue;
       if(!e){const cl=closestTag(t);F.push({k:`miss|${c.id}|${t}`,kind:'miss',tag:cl,src:'cab',what:`Cable ${c.id} ends on ${t}, which is not in the equipment list.${cl?' Closest match: '+L(cl):''}`,
         rows:[['Cable list',`Cable ${c.id}, end ${end}`,t],['Equipment list','Closest tag',cl?L(cl):'(none)']],data:{cable:c.id,tag:t,closest:cl}});continue}
       const done=end==='A'?c.dA:c.dB;if(done&&EQRANK[rawSt(t)]<2)F.push({k:`cnr|${c.id}|${t}`,kind:'cnr',tag:t,src:'both',what:`Cable ${c.id} is done at ${L(t)}, but that equipment isn't received`,
@@ -597,7 +699,7 @@ function computeFlags(){const F=[];const T=TODAY;const L=t=>labelTxt.tag(t);
   M.flags=F.sort((a,b)=>(a.st===b.st?0:a.st==='open'?-1:1)||b.weeks-a.weeks||natural(a.k,b.k));
 }
 function closestTag(t){let best=null,bd=1e9;const a=norm(t);for(const tag of M.tags.keys()){const b=norm(tag);let d=Math.abs(a.length-b.length);const L=Math.min(a.length,b.length);for(let i=0;i<L;i++)if(a[i]!==b[i])d++;if(d<bd){bd=d;best=tag}}return bd<=4?best:null}
-function computeGaps(){const g=[];for(const s of M.swbs.values())if(s.key&&!s.name)g.push(`SWBS ${swbsShow(s.key)} has no description`);
+function computeGaps(){const g=[...defsWarnings(H.defs,H.eq)];for(const s of M.swbs.values())if(s.key&&!s.name)g.push(`SWBS ${swbsShow(s.key)} has no description`);
   for(const t of M.tags.values()){if(!t.hasDef)g.push(`Tag ${t.tag} has no description in the definitions workbook${t.name?' (using the equipment list\'s name)':''}`);if(!(M.swbs.get(t.swbs)||{}).owner&&t.swbs)0}
   for(const s of M.swbs.values())if(s.key&&!s.owner&&!s.empty)g.push(`SWBS ${swbsShow(s.key)} has no owner engineer`);
   M.gaps=uniq(g)}
@@ -609,18 +711,22 @@ function ovOpts(f){switch(f.kind){
   case 'pd':return [{id:'ok',label:"Project's date is right (checked)"}];
   case 'po':return [{id:'ok',label:'Not equipment this app tracks'}];}return []}
 /* labels: number - description */
-const labelTxt={seg:k=>{const s=M.segs.find(x=>x.key===k);return s&&s.name?`${k} - ${s.name}`:k},sw:k=>{const s=M.swbs.get(k);return s&&s.name?`${swbsShow(k)} - ${s.name}`:swbsShow(k)},tag:t=>{const x=M.tags.get(t);return x&&x.name?`${t} - ${x.name}`:t}};
-const lbl=(no,ds)=>`<span class="lbl" title="${esc(ds?no+' - '+ds:no)}"><span class="no">${esc(no)}</span>${ds?`<span class="ds">&nbsp;- ${esc(ds)}</span>`:''}</span>`;
-const LB={seg:k=>{const s=M.segs.find(x=>x.key===k);return lbl(k,s&&s.name)},sw:k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name),tag:t=>lbl(t,(M.tags.get(t)||{}).name)};
+const NODESC='(no description)';
+const labelTxt={seg:k=>{const s=M.segs.find(x=>x.key===k);return `${k} - ${s&&s.name||NODESC}`},sw:k=>{const s=M.swbs.get(k);return `${swbsShow(k)} - ${s&&s.name||NODESC}`},tag:t=>`${t} - ${tName(t)||NODESC}`};
+const lbl=(no,ds)=>`<span class="lbl" title="${esc(no+' - '+(ds||NODESC))}"><span class="no">${esc(no)}</span><span class="ds${ds?'':' muted'}">&nbsp;- ${esc(ds||NODESC)}</span></span>`;
+const LB={seg:k=>{const s=M.segs.find(x=>x.key===k);return lbl(k,s&&s.name)},sw:k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name),tag:t=>lbl(t,tName(t))};
+/* scope: is the location column set up, and what is counted */
+const scopeOn=()=>{const m=H.settings.maps.eq;return !!(m&&m.cols&&m.cols.loc)};
+function scopeLocs(){const c={};for(const e of Object.values(H.eq)){const l=e.loc||LOCBLANK;c[l]=(c[l]||0)+1}return c}
 /* roll-ups */
 function rollup(tags,D=TODAY){const cnt={NS:0,REQ:0,RCV:0,INS:0};let ps=0;for(const t of tags){cnt[stAt(t,D)]=(cnt[stAt(t,D)]||0)+1;ps+=D===TODAY?t.pct:pctOf(t,D)}
   return {n:tags.length,cnt,pct:tags.length?ps/tags.length:0}}
 function eventsIn(a,b){const out=[];for(const r of H.log){if(r.ev!=='change')continue;const d=r.t.slice(0,10);if(!(d>a&&d<=b))continue;
-  if(r.src==='equipment'&&r.field==='status'){const t=M.tags.get(r.key);out.push({kind:'eq',tag:r.key,seg:t?t.seg:'?',from:r.old,to:r.nu,date:d})}
-  else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')&&r.nu==='1'){const c=M.cab.get(r.key);const tag=c?(r.field==='dA'?c.a:c.b):'';const t=M.tags.get(tag);out.push({kind:'cab',tag:r.key,end:tag,seg:t?t.seg:'?',date:d})}}
+  if(r.src==='equipment'&&r.field==='status'){if(M.out.has(r.key))continue;const t=M.tags.get(r.key);out.push({kind:'eq',tag:r.key,seg:t?t.seg:'?',from:r.old,to:r.nu,date:d})}
+  else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')&&r.nu==='1'){const c=M.cab.get(r.key);const tag=c?(r.field==='dA'?c.a:c.b):'';if(M.out.has(tag))continue;const t=M.tags.get(tag);out.push({kind:'cab',tag:r.key,end:tag,seg:t?t.seg:'?',date:d})}}
   return out.sort((x,y)=>y.date.localeCompare(x.date))}
 /* ===== session, syncing the live files into the history, saving, backups ===== */
-const SS={role:null,h:{},st:{},prjGrid:null,dirty:false,saveErr:null,confirmSwap:{},pending:{}};
+const SS={role:null,h:{},st:{},note:{},prjGrid:null,dirty:false,saveErr:null,confirmSwap:{},pending:{}};
 const KINDS=['defs','eq','cab'];
 async function readWb(h){const f=await FS.read(h);return {wb:await readXlsx(f.buf),name:f.name}}
 function srcState(kind,s,msg){SS.st[kind]={s,msg:msg||''}}
@@ -640,7 +746,8 @@ function applySource(kind,recs,fileName){
       if(!p){histLog(H,'start','equipment',tag,'status','',e.st,e.raw,t);if(!first)histLog(H,'added','equipment',tag,'','',e.st,e.name,t);n+=first?0:1;continue}
       if(p.st!==e.st){histLog(H,'change','equipment',tag,'status',p.st,e.st,`${p.raw} → ${e.raw}`,t);n++}
       if(p.name!==e.name){histLog(H,'change','equipment',tag,'name',p.name,e.name,'',t);n++}
-      if(p.swbs!==e.swbs){histLog(H,'change','equipment',tag,'swbs',swbsShow(p.swbs),swbsShow(e.swbs),'',t);n++}}
+      if(p.swbs!==e.swbs){histLog(H,'change','equipment',tag,'swbs',swbsShow(p.swbs),swbsShow(e.swbs),'',t);n++}
+      if(p.loc&&e.loc&&p.loc!==e.loc){histLog(H,'change','equipment',tag,'location',p.loc,e.loc,'',t);n++}}
     for(const tag of Object.keys(old))if(!recs[tag]){histLog(H,'removed','equipment',tag,'','',old[tag].st,'No longer in the equipment list',t);n++}
     if(first)histLog(H,'start list','equipment','','','',Object.keys(recs).length,`${Object.keys(recs).length} tags`,t);
     H.eq=recs;}
@@ -649,7 +756,8 @@ function applySource(kind,recs,fileName){
       if(!p){histLog(H,'start','cable',id,'dA','',c.dA?1:0,'',t);histLog(H,'start','cable',id,'dB','',c.dB?1:0,'',t);if(!first){histLog(H,'added','cable',id,'','',`${c.a} ↔ ${c.b}`,'',t);n++}continue}
       if(p.dA!==c.dA){histLog(H,'change','cable',id,'dA',p.dA?1:0,c.dA?1:0,`end A ${c.a}`,t);n++}
       if(p.dB!==c.dB){histLog(H,'change','cable',id,'dB',p.dB?1:0,c.dB?1:0,`end B ${c.b}`,t);n++}
-      if(p.a!==c.a||p.b!==c.b){histLog(H,'change','cable',id,'ends',`${p.a} ↔ ${p.b}`,`${c.a} ↔ ${c.b}`,'',t);n++}}
+      if(p.a!==c.a||p.b!==c.b){histLog(H,'change','cable',id,'ends',`${p.a} ↔ ${p.b}`,`${c.a} ↔ ${c.b}`,'',t);n++}
+      if(p.p!=null&&c.p!=null&&p.p!==c.p){histLog(H,'change','cable',id,'p',p.p?1:0,c.p?1:0,'pulled',t);n++}}
     for(const id of Object.keys(old))if(!recs[id]){histLog(H,'removed','cable',id,'','',`${old[id].a} ↔ ${old[id].b}`,'No longer in the cable list',t);n++}
     if(first)histLog(H,'start list','cable','','','',Object.keys(recs).length,`${Object.keys(recs).length} cables`,t);
     H.cab=recs;}
@@ -668,6 +776,15 @@ async function syncOne(kind,opts={}){
   if(p.unknown&&p.unknown.length){const ok=opts.interactive?await askWords(kind,map,p.unknown):false;
     if(!ok){srcState(kind,'words',`New status word${p.unknown.length>1?'s':''}: ${p.unknown.map(w=>'"'+(w||'(blank)')+'"').join(', ')}. Say what ${p.unknown.length>1?'they mean':'it means'} to sync this file.`);return false}
     histLog(H,'setting','app',SRCNAME[kind],'status words','',p.unknown.join(', '));p=parseSource(kind,r.wb,map)}
+  delete SS.note[kind];
+  // cable list: a tab that wasn't there at setup is asked about (the known tabs still sync)
+  if(kind==='cab'&&p.newTabs&&p.newTabs.length){
+    if(opts.interactive){const m2=await columnSetup('cab',r.wb,map);if(m2){H.settings.maps.cab=map=m2;histLog(H,'setting','app',SRCNAME.cab,'tabs','',Object.keys(m2.tabs).join(', '));p=parseSource(kind,r.wb,map);if(p.miss){srcState(kind,'setup',`A column wasn't found: ${p.miss.join(', ')}. Nothing was synced from this file.`);return false}}}
+    if(p.newTabs&&p.newTabs.length)SS.note.cab=`New tab${p.newTabs.length>1?'s':''} not read yet: ${p.newTabs.map(x=>'"'+x+'"').join(', ')}. Choose whether to read ${p.newTabs.length>1?'them':'it'}.`}
+  // equipment list: locations. New ones are asked about and never counted until you say so
+  if(kind==='eq'){const sc=H.settings.scope;if(p.hasLoc){const nl=Object.keys(p.locs).filter(l=>!(l in sc.locs));
+      if(nl.length&&opts.interactive){await askLocs(nl,p.locs);histLog(H,'setting','app','Locations','counted','',Object.keys(sc.locs).filter(l=>sc.locs[l]).join(', ')||'(none)')}
+      else if(nl.length)SS.note.eq=`New location${nl.length>1?'s':''} found, not counted yet: ${nl.slice(0,6).map(x=>'"'+x+'"').join(', ')}${nl.length>6?' …':''}.`}}
   // swap safeguard: a very different file is shown before it's synced
   if(kind!=='defs'){const old=kind==='eq'?H.eq:H.cab;const ok=Object.keys(old).length;const nk=Object.keys(p.recs);
     const added=nk.filter(k=>!old[k]).length,removed=Object.keys(old).filter(k=>!p.recs[k]).length;const fileChanged=(H.settings.files[kind]||{}).name&&(H.settings.files[kind]||{}).name!==r.name;
@@ -682,7 +799,7 @@ async function syncAll(interactive){const res={};for(const k of KINDS)res[k]=awa
 /* flags: first-seen dates, and resolved when they go away (tables corrected) */
 function trackFlags(){const now=new Set(M.flags.map(f=>f.k));
   for(const f of M.flags)if(!H.flags[f.k])H.flags[f.k]={first:TODAY,text:f.what};
-  for(const k of Object.keys(H.flags))if(!now.has(k)){histLog(H,'flag resolved','app',k,'','',H.owners[k]||'',H.flags[k].text);delete H.flags[k];delete H.ovr[k];delete H.owners[k]}
+  for(const k of Object.keys(H.flags))if(!now.has(k)&&!k.split('|').some(x=>M.out.has(x))){histLog(H,'flag resolved','app',k,'','',H.owners[k]||'',H.flags[k].text);delete H.flags[k];delete H.ovr[k];delete H.owners[k]}
   buildModel()}
 /* save: the whole history file is rewritten (owner only) */
 async function saveHistory(){if(SS.role!=='owner')return false;if(!SS.h.hist)return false;
@@ -724,6 +841,7 @@ function renderTrust(){const ls=lastSync(),pl=H.prj&&H.prj.loaded;const old=s=>!
 function renderBanner(){const b=$('banner');if(!H||!SS.role){b.innerHTML='';return}const items=[];
   if(OWNER())for(const k of KINDS){const s=SS.st[k];if(!s||s.s==='ok'||s.s==='none')continue;
     items.push(`<div class="bn"><b>${SRCNAME[k]}:</b> ${esc(s.msg)} <button class="btn sm" data-fix="${k}" data-how="${s.s}">${s.s==='missing'?'Find file':s.s==='setup'?(k==='defs'?'Choose file':'Column setup'):s.s==='words'?'Status words':'Review'}</button></div>`)}
+  if(OWNER())for(const k of KINDS)if(SS.note[k]&&(!SS.st[k]||SS.st[k].s==='ok'))items.push(`<div class="bn"><b>${SRCNAME[k]}:</b> ${esc(SS.note[k])} <button class="btn sm" data-fix="${k}" data-how="note">${k==='cab'?'Choose tabs':'Choose locations'}</button></div>`);
   if(SS.saveErr)items.push(`<div class="bn err">${esc(SS.saveErr)} <button class="btn sm" id="bnRetry">Retry</button></div>`);
   if(SS.backupErr&&OWNER())items.push(`<div class="bn">${esc(SS.backupErr)}</div>`);
   b.innerHTML=items.join('');
@@ -736,7 +854,9 @@ async function connectFile(kind){let h;try{h=await FS.pick()}catch(e){return fal
   else{const map=await columnSetup(kind,r.wb,H.settings.maps[kind]);if(!map)return false;H.settings.maps[kind]=map;histLog(H,'setting','app',SRCNAME[kind],'column setup','','set')}
   const prev=SS.h[kind];SS.h[kind]=h;SS.confirmSwap[kind]=false;const ok=await syncOne(kind,{interactive:true});
   if(ok===false&&SS.st[kind].s!=='ok'){SS.h[kind]=prev;toast('Not connected: '+SS.st[kind].msg,5000);return false}
-  await HS.set(kind,h);if(H.created&&SS.h.hist){buildModel();trackFlags();await saveHistory()}toast(`${SRCNAME[kind]} connected`);if(M&&SS.role)refresh();return true}
+  await HS.set(kind,h);if(H.created&&SS.h.hist){buildModel();trackFlags();await saveHistory()}toast(`${SRCNAME[kind]} connected`);if(M&&SS.role)refresh();
+  if(kind==='defs'){const W=defsWarnings(H.defs,H.eq);if(W.length)modal('Check the definitions workbook',`<p class="note" style="margin-top:0">It's connected, but these look like entry slips. Fix them in the workbook and save; the next sync picks up the change.</p><ul>${W.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`)}
+  return true}
 /* first open on this PC: who are you */
 function renderSetup(step){S.setupStep=step||S.setupStep||'role';const st=S.setupStep;let h='';
   const fileRow=(k,label,note)=>{const f=H&&H.settings.files[k];return `<div class="srow"><div><b>${label}</b><div class="mini">${note}</div>${f&&f.sync?`<span class="okf">✓ ${esc(f.name)}</span>`:''}</div><button class="btn sm" data-f="${k}">${f&&f.sync?'Change…':'Choose file…'}</button></div>`};
@@ -779,7 +899,7 @@ async function start(){
   $('v-gate').innerHTML=`<div class="setup" style="text-align:center"><h2 class="serif">Integration Path</h2><p class="note">Your browser asks once per visit before the app can read ${SS.role==='owner'?'your files':'the history file'}.</p><button class="btn fill big" id="gOpen">Allow access and open</button><p class="mini" style="margin-top:16px">${SS.role==='owner'?'Owner':'Viewer'} on this PC · <button class="lnk" id="gRe">Run setup again</button></p></div>`;show('v-gate');
   $('gOpen').onclick=async()=>{if(!(await openApp(true)))toast("The browser didn't allow access. Press the button again and choose Allow.")};$('gRe').onclick=resetSetup}
 /* settings (owner: data files, backup, viewer tabs, credit; viewer: history file only) */
-function settings(){const own=OWNER();const f=H.settings.files;const b=H.settings.backup;const stTxt=k=>{const s=SS.st[k];return !SS.h[k]?'<span class="muted">Not connected</span>':!s||s.s==='ok'?`<span class="okf">✓ synced ${fmtT(f[k]&&f[k].sync)}</span>`:`<b class="down">${esc(s.msg)}</b>`};
+function settings(){const own=OWNER();const f=H.settings.files;const b=H.settings.backup;const stTxt=k=>{const s=SS.st[k];return !SS.h[k]?'<span class="muted">Not connected</span>':!s||s.s==='ok'?`<span class="okf">✓ synced ${fmtT(f[k]&&f[k].sync)}</span>${srcExtra(k)}`:`<b class="down">${esc(s.msg)}</b>`};
   const html=own?`<h3>Data files</h3><table class="fixed"><tbody>${KINDS.map(k=>`<tr><td style="width:150px"><b>${SRCNAME[k]}</b><div class="mini">${esc((f[k]||{}).name||'')}</div></td><td>${stTxt(k)}</td><td style="width:210px;text-align:right"><button class="btn sm" data-ch="${k}">${!SS.h[k]?'Connect…':SS.st[k]&&SS.st[k].s==='missing'?'Find file…':'Change…'}</button>${k!=='defs'&&H.settings.maps[k]?` <button class="btn sm" data-cs="${k}">Columns</button>`:''}</td></tr>`).join('')}
       <tr><td><b>History file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Written by this app. Open it read-only in Excel.</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr>
       <tr><td><b>Project export</b><div class="mini">${esc(H.prj?H.prj.name:'')}</div></td><td class="mini">${H.prj?'Loaded '+fmtT(H.prj.loaded):'Loaded in the Schedule Update tab'}</td><td></td></tr></tbody></table>
@@ -832,6 +952,11 @@ function bindFlags(root){root.querySelectorAll('.flag[data-k]').forEach(b=>b.onc
 function runCheck(){const F=M.flags;const r=F.filter(f=>f.st==='open').length;toast(`Check done: ${F.length} flags (${r} red, ${F.length-r} yellow)`);
   if(tabsFor().some(t=>t[0]==='week')){S.tab='week';renderShell();setTimeout(()=>{const c=$('actCard');c&&c.scrollIntoView({block:'start',behavior:'smooth'})},80)}
   else modal('Check now',`<p class="note" style="margin-top:0">${F.length} flags: <span class="fb open">${IC.open} ${r} red</span> <span class="fb ov">${IC.ov} ${F.length-r} yellow</span>. Click one for details.</p>${F.map(flagRow).join('')||'<p class="ok-line">No flags.</p>'}`,b=>bindFlags(b))}
+
+/* extra lines under each data file in Settings: definitions warnings, cable tabs read, locations counted */
+function srcExtra(k){if(k==='defs'){const W=defsWarnings(H.defs,H.eq);return W.length?W.map(w=>`<div class="warnline mini">⚠ ${esc(w)}</div>`).join(''):''}
+  if(k==='cab'){const t=Object.keys(cabTabs(H.settings.maps.cab));return t.length?`<div class="mini">Reading ${t.length} tab${t.length>1?'s':''}: ${esc(t.join(', '))}</div>`:''}
+  if(k==='eq'&&scopeOn()){const c=scopeLocs();const on=Object.keys(c).filter(l=>H.settings.scope.locs[l]);return `<div class="mini">Counting ${on.length} of ${Object.keys(c).length} locations (${esc(on.join(', ')||'none')}). Change on the Dashboard.</div>`}return ''}
 /* ===== tabs ===== */
 const stackBar=(c,n,h)=>{const seg=(k,col,l)=>c[k]?`<span style="width:${c[k]/n*100}%;background:var(${col})" title="${l}: ${c[k]} of ${n} (${pct(c[k],n)}%)"></span>`:'';return `<div class="bar" ${h?`style="height:${h}px"`:''} role="img" aria-label="Installed ${c.INS}, received ${c.RCV}, requested ${c.REQ}, not started ${c.NS}">${seg('INS','--sIns','Installed')}${seg('RCV','--sRcv','Received')}${seg('REQ','--sReq','Requested')}${seg('NS','--sNS','Not started')}</div>`};
 const legend=()=>`<div class="legend"><span><i style="background:var(--sIns)"></i>Installed</span><span><i style="background:var(--sRcv)"></i>Received</span><span><i style="background:var(--sReq)"></i>Requested</span><span><i style="background:var(--sNS);outline:1px solid var(--line)"></i>Not started</span></div>`;
@@ -955,6 +1080,19 @@ function renderLab(){const D=S.asOf<M.since?M.since:S.asOf;const all=[...M.tags.
   document.querySelectorAll('#v-lab .caret').forEach(b=>b.onclick=()=>{const id=b.dataset.id;S.open.has(id)?S.open.delete(id):S.open.add(id);renderLab()});
   $('asOf').onchange=e=>{S.asOf=e.target.value||TODAY;renderLab()};$('lSort').onchange=e=>{S.sort=e.target.value;renderLab()};$('lHide').onchange=e=>{S.hideLab=e.target.checked;renderLab()};$('labCheck').onclick=runCheck;
   $('lFind').onchange=e=>{const t=findTag(e.target.value);if(!t)return;['lab','g'+t.seg,'s'+t.swbs,'t'+t.tag].forEach(x=>S.open.add(x));if(t.pct>=100)S.hideLab=false;renderLab();const el=$('row-'+CSS.escape('t'+t.tag));if(el){el.scrollIntoView({block:'center'});el.classList.add('flash')}}}
+
+/* location switch: which locations count (top of the Dashboard and Lab Status) */
+function scopeBar(){if(!scopeOn())return '';const c=scopeLocs();const SL=H.settings.scope.locs;const L=Object.keys(c).sort(natural);const tot=Object.values(c).reduce((a,b)=>a+b,0);
+  const on=L.filter(l=>SL[l]);const n=on.reduce((a,l)=>a+c[l],0);
+  return `<div class="card scopebar"><div class="row" style="justify-content:space-between;gap:8px"><b>Locations counted</b><span class="mini">${both(n,tot)} tags in the equipment list are in scope</span></div>
+   <div class="chips" style="margin:8px 0 0">${L.map(l=>`<button class="chip ${SL[l]?'on':''}" data-loc="${esc(l)}" aria-pressed="${!!SL[l]}">${SL[l]?'✓ ':''}${esc(l)} <span class="mini">${c[l].toLocaleString()}</span></button>`).join('')}</div>
+   ${on.length?'':'<p class="warnline" style="margin:8px 0 0">No location is ticked, so nothing is counted. Tick at least one.</p>'}${OWNER()?'':'<p class="mini" style="margin:6px 0 0">Changes here are for your view only.</p>'}</div>`}
+function bindScope(root){root.querySelectorAll('.scopebar [data-loc]').forEach(b=>b.onclick=async()=>{const l=b.dataset.loc;const SL=H.settings.scope.locs;SL[l]=!SL[l];
+  if(OWNER()){histLog(H,'setting','app','Locations','counted','',Object.keys(SL).filter(x=>SL[x]).sort(natural).join(', ')||'(none)');saveHistory()}
+  S.path=[];buildModel();renderShell()})}
+{const _d=renderDash,_l=renderLab;
+  renderDash=function(){_d();const v=$('v-dash');if(v.firstElementChild&&scopeOn()){v.firstElementChild.insertAdjacentHTML('afterend',scopeBar());bindScope(v)}};
+  renderLab=function(){_l();const v=$('v-lab');if(v.firstElementChild&&scopeOn()){v.firstElementChild.insertAdjacentHTML('afterend',scopeBar());bindScope(v)}}}
 /* ---------- SCHEDULE UPDATE (owner): catch Project up; Project stays the source of truth for dates ---------- */
 function schedGroups(){if(!H.prj)return null;const G={agree:[],ahead:[],pa:[]};
   for(const k of M.tasks){if(!k.tag)continue;const t=M.tags.get(k.tag);const pcApp=Math.round(t.pct);const pc0=k.pc||0;
@@ -991,7 +1129,7 @@ function exportSched(){const G=schedGroups();const P=SS.prjGrid;if(!G||!P)return
   save(writeXlsx([{name:P.map.sheet.slice(0,31),cols,rows:body,hl:hl.slice(1)},{name:'Changes',cols:[{h:'ID',w:8,t:'s'},{h:'Task',w:36,t:'s'},{h:'Group',w:24,t:'s'},{h:'Field',w:14,t:'s'},{h:'Old',w:12,t:'s'},{h:'New',w:14,t:'s'},{h:'Note',w:50,t:'s'}],rows:changes}]),`${H.prj.name.replace(/\.xlsx$/i,'')} - updated ${TODAY}.xlsx`)}
 /* ---------- DEFINITIONS (owner): higher assemblies and SWBS kept separate ---------- */
 function haList(){const m=new Map();for(const [r,u] of H.defs.racks){if(!m.has(r))m.set(r,[]);m.get(r).push(u)}
-  return [...m.entries()].map(([tag,units])=>{const sw=t=>(M.tags.get(t)||{}).swbs||(H.defs.tags[t]||{}).swbs||swFromTag(t);return {tag,units,swbs:uniq([sw(tag),...units.map(sw)].filter(Boolean)).sort(natural)}})}
+  return [...m.entries()].sort((a,b)=>natural(a[0],b[0])).map(([tag,units])=>{const sw=t=>(M.tags.get(t)||{}).swbs||(H.defs.tags[t]||{}).swbs||swFromTag(t);return {tag,units:uniq(units).sort(natural),swbs:uniq([sw(tag),...units.map(sw)].filter(Boolean)).sort(natural)}})}
 const tName=t=>(M.tags.get(t)||{}).name||(H.defs.tags[t]||{}).name||'';
 const ICON={ha:'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 6h10M3 10.5h10" stroke="currentColor" stroke-width="1.6"/></svg>',sw:'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 2.5h6l6 5.5-6 5.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="5" cy="8" r="1.3" fill="currentColor"/></svg>'};
 function renderDefs(){const HA=haList();const ha=S.dmode==='ha';const picks=[...S.dpick];const swL=k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name);const tgL=t=>lbl(t,tName(t));
@@ -1013,7 +1151,7 @@ function renderDefs(){const HA=haList();const ha=S.dmode==='ha';const picks=[...
     S.dpick.add(hit);renderDefs();$('defq').focus()};
   i.onchange=addPick;i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addPick()}};
   document.querySelectorAll('#v-defs .cx').forEach(b=>b.onclick=()=>{S.dpick.delete(b.dataset.p);renderDefs()});if($('dClear'))$('dClear').onclick=()=>{S.dpick.clear();renderDefs()}}
-const txtL=(no,ds)=>ds?`${no} - ${ds}`:no;
+const txtL=(no,ds)=>`${no} - ${ds||NODESC}`;
 /* ---------- exports ---------- */
 function exportMeeting(){const from=S.wFrom||add(TODAY,-7),to=S.wTo||TODAY;const ev=eventsIn(from,to);const all=[...M.tags.values()];const r=rollup(all);const F=M.flags;const red=F.filter(f=>f.st==='open').length;
   const closed=H.log.filter(x=>x.ev==='flag resolved'&&x.t.slice(0,10)>from&&x.t.slice(0,10)<=to);
@@ -1033,12 +1171,20 @@ const CHECKS=[
  ['Setup','Open the app in Edge or Chrome on a PC that has never used it.','The setup screen asks "I\'m the owner" or "I\'m viewing". Nothing else shows.'],
  ['Setup','Owner → Start new → Download template. Open it in Excel.','Five tabs: Read me, Segments, SWBS, Tags, Racks and consoles, each with a header row and one example row.'],
  ['Setup','Connect only the definitions workbook, then "Create the history file and open". Save it in your OneDrive folder.','The app opens. Definitions tab works. The dashboard shows "connect" notes or zeros, no errors.'],
+ ['Definitions','In a test copy of the definitions workbook, swap two columns in the Racks and consoles tab (or insert a column before them). Save and reopen.','The app still reads the right columns (it goes by header names). Put SWBS numbers in the "Rack or console tag" column: Settings → Data files warns that they look like SWBS numbers.'],
+ ['Definitions','Definitions → Higher assemblies → open the list.','Higher assemblies only (no SWBS numbers), sorted by number, each shown as "number - description" ("(no description)" when the Tags tab has none).'],
+ ['Definitions','In the Tags tab, type one higher assembly tag with an extra space or in lower case. Save and reopen.','Its description still shows: tags match regardless of spaces and letter case.'],
  ['History','Open the history file in Excel (read-only).','Tabs include Log, Def SWBS, Settings. The Log has a "created" row and a definitions "start list" row.'],
  ['Column setup','Settings → Data files → Equipment list → Connect, pick your equipment list.','The column setup shows guesses for Tag number, Tag name, SWBS and Status. Correct any that are wrong.'],
+ ['Locations','In the equipment list column setup, pick your location column for "Location".','After the status words, the app lists every location with its tag count and asks which ones count. Tick the ones in scope.'],
+ ['Locations','Dashboard → Locations counted: untick and tick a location.','Every percent complete and count changes straight away; the bar shows how many tags are in scope. Lab Status follows the same ticks. The Log has a "Locations counted" row.'],
+ ['Locations','Add a row with a new location to a test copy of the equipment list, save, reopen.','A banner says a new location was found and is not counted yet, with "Choose locations".'],
  ['Column setup','Press Next: status words.','Every status word in your list is shown with a row count and a meaning. Installed = powered up.'],
  ['Sync','Confirm.','Equipment status appears on the dashboard. The history Log has an equipment "start list" and one "start" row per tag; nothing shows as "changed this week".'],
  ['Labels','Look at segments, SWBS and tags anywhere in the app.','Each shows "number - description". Long names are cut with "…" but the number never is.'],
- ['Column setup','Connect the cable list.','The app asks whether status is once per cable or once per end, then the status words (Done / Not done).'],
+ ['Column setup','Connect the cable list (several tabs).','Every tab is listed; tabs that look like cable lists are ticked. Each ticked tab shows "columns set" or "Needs columns". Tabs with the same headers fill in by themselves.'],
+ ['Column setup','Pick Terminated from, Terminated to and Pulled for any tab that needs them, then Next.','One table of status values from all ticked tabs; "(a date)" stands for any date. Choose Done / Not done and confirm. The Settings row lists the tabs read.'],
+ ['Column setup','Add a new tab to a test copy of the cable list, save, reopen.','A banner says a new tab is not read yet, with "Choose tabs". The other tabs still sync.'],
  ['Credit','Drill to a received tag with some cables done.','% complete = received % + the rest × cables done share. The tag shows its open cables.'],
  ['Credit','Find a tag with all cables done but not marked installed.','It shows 100% and the note "All cables done, ready for power-up".'],
  ['Credit','Find an installed tag with open cables.','It shows 100% and "Powered up, N cables still open", with the cables listed.'],

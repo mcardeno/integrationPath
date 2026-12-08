@@ -206,6 +206,7 @@ dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spaci
 <dialog id="helpDlg"><div class="hd"><b class="serif" style="font-size:19px">What can this do?</b><button class="btn sm x">Close</button></div><div class="bd"><dl>
  <dt>Files</dt><dd>The owner connects three live files: the definitions workbook (from the template), the equipment list and the cable list. Each time the owner opens the app it reads them and logs every change in the history file on SharePoint. Viewers only need the history file.</dd>
  <dt>Column setup</dt><dd>The app guesses which columns it needs and asks you to confirm once, including what each status word means and whether cable status is once per cable or once per end. A cable list with several tabs gets its own columns per tab. New words, tabs or changed headers are asked about, never guessed.</dd>
+ <dt>SWBS scope</dt><dd>An optional "SWBS scope" tab in the definitions workbook (SWBS, In scope). Any SWBS marked no drops out: no flags, not counted. A SWBS not listed is in scope.</dd>
  <dt>Locations</dt><dd>Map the equipment list's location column, then use Locations counted on the Dashboard to pick which locations are in scope. Every number follows those ticks. New locations aren't counted until you tick them.</dd>
  <dt>Rules of credit</dt><dd>Requested 0%. Received (in the lab) 20%, plus 80% × the share of the tag's cables done. Installed (powered up) or all cables done is 100%.</dd>
  <dt>Dates</dt><dd>Microsoft Project is the source of truth for dates. Where status is ahead of Project, the app proposes a date (TBC) for you to confirm in Project.</dd>
@@ -302,8 +303,8 @@ function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(
 }
 
 
-/* ===== Integration Path Rev 1.05 · core helpers ===== */
-const REV='Rev 1.05';
+/* ===== Integration Path Rev 1.055 · core helpers ===== */
+const REV='Rev 1.055';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -381,7 +382,7 @@ const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const MARK='INTEGRATION PATH HISTORY';
 function newHistory(){return {ver:1,created:nowStamp(),
   settings:{recvPct:20,viewerTabs:{week:false,lab:false},backup:{freq:'weekly',keep:12,last:null,dir:''},maps:{},files:{},scope:{locs:{}}},
-  log:[],eq:{},cab:{},defs:{segs:[],swbs:{},tags:{},racks:[]},prj:null,ovr:{},owners:{},flags:{},notes:[]}}
+  log:[],eq:{},cab:{},defs:{segs:[],swbs:{},tags:{},racks:[],swOut:{}},prj:null,ovr:{},owners:{},flags:{},notes:[]}}
 const J=v=>JSON.stringify(v);const P=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
 function histLog(H,ev,src,key,field,old,nu,det,t){H.log.push({t:t||nowStamp(),ev,src:src||'',key:key||'',field:field||'',old:old??'',nu:nu??'',det:det||''})}
 function histBlob(H){
@@ -395,6 +396,7 @@ function histBlob(H){
     S('Def SWBS',['SWBS','Description','Owner engineer'],Object.entries(H.defs.swbs).map(([k,v])=>[swbsShow(k),v.name,v.owner])),
     S('Def Tags',['Tag','Description','SWBS'],Object.entries(H.defs.tags).map(([k,v])=>[k,v.name,v.swbs?swbsShow(v.swbs):''])),
     S('Def Racks',['Rack or console tag','Equipment tag'],H.defs.racks),
+    S('Def SWBS scope',['SWBS','In scope'],Object.keys(H.defs.swOut||{}).map(k=>[swbsShow(k),'no'])),
     S('Project',['Row','ID','Name','Tag','Start','Finish','Baseline finish','Actual start','Actual finish','% complete'],(H.prj?H.prj.tasks:[]).map(t=>[t.row,t.id,t.name,t.tag||'',t.start||'',t.finish||'',t.bfinish||'',t.as||'',t.af||'',t.pc??''])),
     S('Overrides',['Flag','Option','Value','Reason','Date','Label','Kind','Data'],Object.entries(H.ovr).map(([k,o])=>[k,o.opt,o.val??'',o.reason,o.date,o.label,o.kind,J(o.data)])),
     S('Owners',['Flag','Owner'],Object.entries(H.owners)),
@@ -415,6 +417,7 @@ async function histParse(buf){
   rows('Def SWBS').forEach(r=>{const k=swbsKey(r[0]);if(k)H.defs.swbs[k]={name:s(r[1]),owner:s(r[2])}});
   rows('Def Tags').forEach(r=>{H.defs.tags[s(r[0])]={name:s(r[1]),swbs:swbsKey(r[2])}});
   H.defs.racks=rows('Def Racks').map(r=>[s(r[0]),s(r[1])]);
+  H.defs.swOut={};rows('Def SWBS scope').forEach(r=>{const k=swbsKey(r[0]);if(k)H.defs.swOut[k]=true});
   const pj=P(set.project,null);if(pj){H.prj={...pj,tasks:rows('Project').map(r=>({row:+r[0],id:s(r[1]),name:s(r[2]),tag:s(r[3])||null,start:s(r[4])||null,finish:s(r[5])||null,bfinish:s(r[6])||null,as:s(r[7])||null,af:s(r[8])||null,pc:r[9]===''||r[9]==null?null:+r[9]}))}}
   rows('Overrides').forEach(r=>{H.ovr[s(r[0])]={opt:s(r[1]),val:s(r[2])||null,reason:s(r[3]),date:s(r[4]),label:s(r[5]),kind:s(r[6]),data:P(s(r[7]),{})}});
   rows('Owners').forEach(r=>{H.owners[s(r[0])]=s(r[1])});
@@ -515,14 +518,20 @@ function parseDefs(wb){
   const d={segs:T['Segments'].filter(r=>s(r.key)&&!ex(r.name)).map(r=>({key:s(r.key),name:s(r.name),prefixes:(s(r.pre)||s(r.key)).split(/[,;\s]+/).filter(Boolean)})),swbs:{},tags:{},racks:[]};
   T['SWBS'].filter(r=>!ex(r.name)).forEach(r=>{const k=swbsKey(r.key);if(k)d.swbs[k]={name:s(r.name),owner:s(r.owner)}});
   T['Tags'].filter(r=>!ex(r.name)).forEach(r=>{const t=tagKey(r.tag);if(t)d.tags[t]={name:s(r.name),swbs:swbsKey(r.swbs)||swFromTag(t)}});
+  // optional "SWBS scope" tab: any SWBS marked no is out of scope (not listed = in scope)
+  d.swOut={};const sct=Object.keys(wb).find(n=>/^swbs\s*scope$/i.test(n.trim()));
+  if(sct){const F=[{k:'key',label:'SWBS',req:1,re:[/^swbs ?(no\.?|num(ber)?|#)?$/,/^swbs/]},{k:'in',label:'In scope',req:1,re:[/in ?scope|^scope$|include|applicable/]}];const b=bestHeader('defs',wb[sct],F);const hdr=(wb[sct][b.hdr]||[]).map(cellStr);
+    const ik=b.cols.key!=null?hdr.indexOf(b.cols.key):-1,ii=b.cols.in!=null?hdr.indexOf(b.cols.in):-1;
+    if(ik<0||ii<0)return {miss:[`an "${ik<0?'SWBS':'In scope'}" column in the "${sct}" tab`]};
+    wb[sct].slice(b.hdr+1).filter(r=>!isBlankRow(r)).forEach(r=>{const k=swbsKey(r[ik]);if(k&&/^(n|no|false|0|out|out of scope|n\/a|na|x)$/i.test(cellStr(r[ii])))d.swOut[k]=true})}
   d.racks=T['Racks and consoles'].map(r=>[tagKey(r.ha),tagKey(r.unit)]).filter(([a,b])=>a&&b&&!/^EXAMPLE/.test(a)&&!(a==='420.01-E0001'&&b==='420.01-E0002'));
   return {defs:d};
 }
 /* checks on the definitions that point at a likely entry slip (shown in setup and as definitions gaps) */
-function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);const has=new Set();
+function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);const has=new Set();const outT=t=>{const s=(d.tags[t]||{}).swbs||(eq&&eq[t]&&eq[t].swbs)||swFromTag(t);return !!(d.swOut&&s&&d.swOut[s])};
   const ha=uniq(d.racks.map(r=>r[0]));const swLike=ha.filter(t=>/^\d{3}\.\d{2}$/.test(t)&&d.swbs[swbsKey(t)]);
   if(swLike.length)W.push(`Racks and consoles: ${both(swLike.length,ha.length)} higher assemblies look like SWBS numbers, not tags (e.g. ${swLike.slice(0,3).join(', ')}). Check the "Rack or console tag" column.`);
-  const unk=uniq(d.racks.flat()).filter(t=>!known(t)&&!swLike.includes(t));
+  const unk=uniq(d.racks.flat()).filter(t=>!known(t)&&!swLike.includes(t)&&!outT(t));
   if(unk.length)W.push(`Racks and consoles: ${unk.length} tag${unk.length===1?' is':'s are'} in neither the Tags tab nor the equipment list (e.g. ${unk.slice(0,3).join(', ')}).`);
   return W}
 /* words: what each status value means (one table for all the columns and tabs it came from) */
@@ -634,11 +643,12 @@ function buildModel(){
     else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')){const k=r.key+'|'+r.field[1];if(!m.ctl.has(k))m.ctl.set(k,[]);m.ctl.get(k).push([d,r.nu==='1'])}}
   m.since=H.log.length?H.log[0].t.slice(0,10):TODAY;
   // tags (only the locations ticked on the location switch count, when the location column is set up)
-  H.settings.scope=H.settings.scope||{locs:{}};const sOn=scopeOn(),SL=H.settings.scope.locs;m.scopeOn=sOn;
-  for(const e of Object.values(H.eq).sort((x,y)=>natural(x.tag,y.tag))){if(sOn&&!SL[e.loc||LOCBLANK]){m.out.set(e.tag,e.loc||LOCBLANK);continue}const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
+  H.settings.scope=H.settings.scope||{locs:{}};const sOn=scopeOn(),SL=H.settings.scope.locs;m.scopeOn=sOn;D.swOut=D.swOut||{};m.outSwTags=0;
+  for(const e of Object.values(H.eq).sort((x,y)=>natural(x.tag,y.tag))){const esw=e.swbs||(D.tags[e.tag]||{}).swbs||swFromTag(e.tag);if(esw&&D.swOut[esw]){m.out.set(e.tag,'SWBS out of scope');m.outSwTags++;continue}
+    if(sOn&&!SL[e.loc||LOCBLANK]){m.out.set(e.tag,e.loc||LOCBLANK);continue}const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
     const t={tag:e.tag,name:dt.name||e.name||'',hasDef:!!(dt.name),swbs:sw,seg:segFor(sw),raw:e.st,st:stOvr[e.tag]||e.st,cab:[]};m.tags.set(e.tag,t);
     if(!m.swbs.has(sw))m.swbs.set(sw,{key:sw,name:(D.swbs[sw]||{}).name||'',owner:(D.swbs[sw]||{}).owner||'',seg:t.seg})}
-  for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k))m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
+  for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k)&&!D.swOut[k])m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
   // cables (ends remapped by overrides)
   for(const c of Object.values(H.cab)){const a=tagMap[c.a]||c.a,b=tagMap[c.b]||c.b;const x={...c,a,b,rawA:c.a,rawB:c.b};m.cab.set(c.id,x);
     [['A',a],['B',b]].forEach(([end,t])=>{const tt=m.tags.get(t);if(tt)tt.cab.push([c.id,end])})}
@@ -676,10 +686,10 @@ function computeDates(){
     if(t.st==='INS'&&sh&&sh.done<sh.total)M.notes.open.push(t.tag);}
 }
 const fixAt={eq:'Equipment list',cab:'Cable list',both:'Cable list or equipment list',prj:'Microsoft Project',defs:'Definitions workbook'};
-function computeFlags(){const F=[];const T=TODAY;const L=t=>labelTxt.tag(t);
+function computeFlags(){const F=[];let hid=0;const T=TODAY;const L=t=>labelTxt.tag(t);
   const rawSt=t=>(H.eq[t]||{}).st;
   for(const c of Object.values(H.cab)){
-    for(const [end,t] of [['A',c.a],['B',c.b]]){const e=H.eq[t];if(M.out.has(t))continue;if(M.out.has(c.a)&&M.out.has(c.b))continue;
+    for(const [end,t] of [['A',c.a],['B',c.b]]){const e=H.eq[t];if(isOutTag(t)){if(!e)hid++;else if(M.out.get(t)==='SWBS out of scope'&&(end==='A'?c.dA:c.dB)&&EQRANK[e.st]<2)hid++;continue}
       if(!e){const cl=closestTag(t);F.push({k:`miss|${c.id}|${t}`,kind:'miss',tag:cl,src:'cab',what:`Cable ${c.id} ends on ${t}, which is not in the equipment list.${cl?' Closest match: '+L(cl):''}`,
         rows:[['Cable list',`Cable ${c.id}, end ${end}`,t],['Equipment list','Closest tag',cl?L(cl):'(none)']],data:{cable:c.id,tag:t,closest:cl}});continue}
       const done=end==='A'?c.dA:c.dB;if(done&&EQRANK[rawSt(t)]<2)F.push({k:`cnr|${c.id}|${t}`,kind:'cnr',tag:t,src:'both',what:`Cable ${c.id} is done at ${L(t)}, but that equipment isn't received`,
@@ -692,11 +702,11 @@ function computeFlags(){const F=[];const T=TODAY;const L=t=>labelTxt.tag(t);
       if(k.as&&t.fsR&&k.as>t.fsR&&t.fsR>M.since)bad.push(`actual start is after the app first saw it received (${fmtDY(t.fsR)})`);
       if(bad.length)F.push({k:`pd|${t.tag}`,kind:'pd',tag:t.tag,src:'prj',what:`${L(t.tag)}: Project date doesn't make sense: ${bad.join('; ')}`,
         rows:[['Microsoft Project','Actual start',k.as?fmtDY(k.as):'NA'],['Microsoft Project','Actual finish',k.af?fmtDY(k.af):'NA'],['App','Suggested dates',`${t.fsR?fmtDY(t.fsR):'—'} / ${t.fsI?fmtDY(t.fsI):'—'}`]],data:{tag:t.tag}})}
-    for(const p of M.projOnly)F.push({k:`po|${p.tagLike}`,kind:'po',tag:null,src:'prj',swbs:swFromTag(p.tagLike),what:`Microsoft Project task "${p.name}" has no matching tag in the equipment list`,rows:[['Microsoft Project',`Task (row ${p.row})`,p.name],['Equipment list','Tag','(not found)']],data:{name:p.name}})}
+    for(const p of M.projOnly){if(outSw(swFromTag(p.tagLike))){hid++;continue}F.push({k:`po|${p.tagLike}`,kind:'po',tag:null,src:'prj',swbs:swFromTag(p.tagLike),what:`Microsoft Project task "${p.name}" has no matching tag in the equipment list`,rows:[['Microsoft Project',`Task (row ${p.row})`,p.name],['Equipment list','Tag','(not found)']],data:{name:p.name}})}}
   for(const f of F){const t=f.tag&&M.tags.get(f.tag);f.swbs=f.swbs||(t?t.swbs:'');f.seg=t?t.seg:(f.swbs?(M.swbs.get(f.swbs)||{}).seg||'?':'?');
     const fl=H.flags[f.k];f.first=fl?fl.first:TODAY;f.weeks=Math.floor(days(f.first,TODAY)/7);f.st=H.ovr[f.k]?'ov':'open';
     f.owner=H.owners[f.k]||((M.swbs.get(f.swbs)||{}).owner)||'Unassigned'}
-  M.flags=F.sort((a,b)=>(a.st===b.st?0:a.st==='open'?-1:1)||b.weeks-a.weeks||natural(a.k,b.k));
+  M.hiddenOut=hid;M.flags=F.sort((a,b)=>(a.st===b.st?0:a.st==='open'?-1:1)||b.weeks-a.weeks||natural(a.k,b.k));
 }
 function closestTag(t){let best=null,bd=1e9;const a=norm(t);for(const tag of M.tags.keys()){const b=norm(tag);let d=Math.abs(a.length-b.length);const L=Math.min(a.length,b.length);for(let i=0;i<L;i++)if(a[i]!==b[i])d++;if(d<bd){bd=d;best=tag}}return bd<=4?best:null}
 function computeGaps(){const g=[...defsWarnings(H.defs,H.eq)];for(const s of M.swbs.values())if(s.key&&!s.name)g.push(`SWBS ${swbsShow(s.key)} has no description`);
@@ -716,6 +726,9 @@ const labelTxt={seg:k=>{const s=M.segs.find(x=>x.key===k);return `${k} - ${s&&s.
 const lbl=(no,ds)=>`<span class="lbl" title="${esc(no+' - '+(ds||NODESC))}"><span class="no">${esc(no)}</span><span class="ds${ds?'':' muted'}">&nbsp;- ${esc(ds||NODESC)}</span></span>`;
 const LB={seg:k=>{const s=M.segs.find(x=>x.key===k);return lbl(k,s&&s.name)},sw:k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name),tag:t=>lbl(t,tName(t))};
 /* scope: is the location column set up, and what is counted */
+/* SWBS scope (definitions workbook): a tag under an out-of-scope SWBS drops out entirely, even one missing from the equipment list */
+const outSw=k=>!!(k&&H.defs.swOut&&H.defs.swOut[k]);
+const isOutTag=t=>!!t&&(M.out.has(t)||(!H.eq[t]&&outSw((H.defs.tags[t]||{}).swbs||swFromTag(t))));
 const scopeOn=()=>{const m=H.settings.maps.eq;return !!(m&&m.cols&&m.cols.loc)};
 function scopeLocs(){const c={};for(const e of Object.values(H.eq)){const l=e.loc||LOCBLANK;c[l]=(c[l]||0)+1}return c}
 /* roll-ups */
@@ -738,6 +751,7 @@ function applySource(kind,recs,fileName){
     if(!first){d.segs.forEach(s=>{const p=o.segs.find(x=>x.key===s.key);ch(s.key,'segment',p&&p.name,s.name)});
       for(const [k,v] of Object.entries(d.swbs)){const p=o.swbs[k]||{};ch(swbsShow(k),'description',p.name,v.name);ch(swbsShow(k),'owner',p.owner,v.owner)}
       for(const [k,v] of Object.entries(d.tags)){const p=o.tags[k]||{};ch(k,'description',p.name,v.name)}
+      const oo=Object.keys(o.swOut||{}).sort().join(','),no=Object.keys(d.swOut||{}).sort().join(',');if(oo!==no){histLog(H,'definitions','definitions','SWBS scope','out of scope',oo.split(',').filter(Boolean).map(swbsShow).join(', '),no.split(',').filter(Boolean).map(swbsShow).join(', ')||'(none)','',t);n++}
       if(o.racks.length!==d.racks.length){histLog(H,'definitions','definitions','racks','rows',o.racks.length,d.racks.length,'',t);n++}}
     else{histLog(H,'start list','definitions','','',''," ",`${d.segs.length} segments, ${Object.keys(d.swbs).length} SWBS, ${Object.keys(d.tags).length} tags, ${d.racks.length} rack rows`,t);}
     H.defs=d;}
@@ -799,7 +813,7 @@ async function syncAll(interactive){const res={};for(const k of KINDS)res[k]=awa
 /* flags: first-seen dates, and resolved when they go away (tables corrected) */
 function trackFlags(){const now=new Set(M.flags.map(f=>f.k));
   for(const f of M.flags)if(!H.flags[f.k])H.flags[f.k]={first:TODAY,text:f.what};
-  for(const k of Object.keys(H.flags))if(!now.has(k)&&!k.split('|').some(x=>M.out.has(x))){histLog(H,'flag resolved','app',k,'','',H.owners[k]||'',H.flags[k].text);delete H.flags[k];delete H.ovr[k];delete H.owners[k]}
+  for(const k of Object.keys(H.flags))if(!now.has(k)&&!k.split('|').some(x=>isOutTag(x))){histLog(H,'flag resolved','app',k,'','',H.owners[k]||'',H.flags[k].text);delete H.flags[k];delete H.ovr[k];delete H.owners[k]}
   buildModel()}
 /* save: the whole history file is rewritten (owner only) */
 async function saveHistory(){if(SS.role!=='owner')return false;if(!SS.h.hist)return false;
@@ -954,7 +968,7 @@ function runCheck(){const F=M.flags;const r=F.filter(f=>f.st==='open').length;to
   else modal('Check now',`<p class="note" style="margin-top:0">${F.length} flags: <span class="fb open">${IC.open} ${r} red</span> <span class="fb ov">${IC.ov} ${F.length-r} yellow</span>. Click one for details.</p>${F.map(flagRow).join('')||'<p class="ok-line">No flags.</p>'}`,b=>bindFlags(b))}
 
 /* extra lines under each data file in Settings: definitions warnings, cable tabs read, locations counted */
-function srcExtra(k){if(k==='defs'){const W=defsWarnings(H.defs,H.eq);return W.length?W.map(w=>`<div class="warnline mini">⚠ ${esc(w)}</div>`).join(''):''}
+function srcExtra(k){if(k==='defs'){const W=defsWarnings(H.defs,H.eq);const so=Object.keys(H.defs.swOut||{});const sc=so.length?`<div class="mini">SWBS scope: ${so.length} SWBS out of scope (${esc(so.sort(natural).map(swbsShow).join(', '))}) · ${M.outSwTags.toLocaleString()} tags and ${M.hiddenOut.toLocaleString()} flags left out.</div>`:'<div class="mini">SWBS scope: every SWBS in scope (add a "SWBS scope" tab to the workbook to leave some out).</div>';return sc+(W.length?W.map(w=>`<div class="warnline mini">⚠ ${esc(w)}</div>`).join(''):'')}
   if(k==='cab'){const t=Object.keys(cabTabs(H.settings.maps.cab));return t.length?`<div class="mini">Reading ${t.length} tab${t.length>1?'s':''}: ${esc(t.join(', '))}</div>`:''}
   if(k==='eq'&&scopeOn()){const c=scopeLocs();const on=Object.keys(c).filter(l=>H.settings.scope.locs[l]);return `<div class="mini">Counting ${on.length} of ${Object.keys(c).length} locations (${esc(on.join(', ')||'none')}). Change on the Dashboard.</div>`}return ''}
 /* ===== tabs ===== */
@@ -1162,11 +1176,12 @@ function exportMeeting(){const from=S.wFrom||add(TODAY,-7),to=S.wTo||TODAY;const
     {name:'Actions',cols:[{h:'Status',w:13,t:'s'},{h:'Issue',w:90,t:'s'},{h:'Owner',w:22,t:'s'},{h:'Fix at source',w:28,t:'s'},{h:'Open (weeks)',w:13,t:'n'},{h:'Override',w:50,t:'s'}],rows:[...F.map(f=>[f.st==='ov'?'Overridden':'Open',f.what,f.owner,fixAt[f.src],f.weeks,f.st==='ov'?`${H.ovr[f.k].label} (reason: ${H.ovr[f.k].reason})`:'']),...closed.map(x=>['Resolved',x.det,x.nu,'',0,''])]},
     {name:'Notes',cols:[{h:'Saved',w:17,t:'s'},{h:'Notes',w:100,t:'s'}],rows:H.notes.filter(n=>n.t.slice(0,10)>from&&n.t.slice(0,10)<=to).map(n=>[n.t,n.text])}]),`Integration Path - Meeting ${TODAY}.xlsx`)}
 function exportTemplate(){save(writeXlsx([
-  {name:'Read me',cols:[{h:'Integration Path - definitions workbook',w:110,t:'s'}],rows:[['Fill in the four tabs. Row 2 on each tab is an example with made-up values: replace or delete it.'],['Numbers are matched on the number only; the app shows them as "number - description".'],['Keep this workbook in your own folder and edit it whenever something changes. The app reads it each time it opens, and the history file keeps every change.'],['Segments: one row per segment. "SWBS starting with" can list several, comma-separated (e.g. 460, 490).'],['SWBS: every SWBS, its description and the engineer who owns it (default owner of its flags).'],['Tags: every equipment tag, its description and its SWBS.'],['Racks and consoles: one row per piece of equipment inside a rack or console (its higher assembly).'],['Keep the tab names and the header row as they are.']]},
+  {name:'Read me',cols:[{h:'Integration Path - definitions workbook',w:110,t:'s'}],rows:[['Fill in the four tabs (the SWBS scope tab is optional: mark a SWBS "no" to leave it out). Row 2 on each tab is an example with made-up values: replace or delete it.'],['Numbers are matched on the number only; the app shows them as "number - description".'],['Keep this workbook in your own folder and edit it whenever something changes. The app reads it each time it opens, and the history file keeps every change.'],['Segments: one row per segment. "SWBS starting with" can list several, comma-separated (e.g. 460, 490).'],['SWBS: every SWBS, its description and the engineer who owns it (default owner of its flags).'],['Tags: every equipment tag, its description and its SWBS.'],['Racks and consoles: one row per piece of equipment inside a rack or console (its higher assembly).'],['Keep the tab names and the header row as they are.']]},
   {name:'Segments',cols:[{h:'Segment number',w:16,t:'s'},{h:'Segment name',w:36,t:'s'},{h:'SWBS starting with',w:22,t:'s'}],rows:[['420','Example Segment','420']]},
   {name:'SWBS',cols:[{h:'SWBS',w:12,t:'s'},{h:'Description',w:40,t:'s'},{h:'Owner engineer',w:24,t:'s'}],rows:[['420.01','Example Sensor Suite','A. Example']]},
   {name:'Tags',cols:[{h:'Tag',w:18,t:'s'},{h:'Description',w:40,t:'s'},{h:'SWBS',w:12,t:'s'}],rows:[['420.01-E0001','Example Equipment Rack','420.01']]},
-  {name:'Racks and consoles',cols:[{h:'Rack or console tag',w:22,t:'s'},{h:'Equipment tag',w:22,t:'s'}],rows:[['420.01-E0001','420.01-E0002']]}]),'Integration Path - Definitions template.xlsx')}
+  {name:'Racks and consoles',cols:[{h:'Rack or console tag',w:22,t:'s'},{h:'Equipment tag',w:22,t:'s'}],rows:[['420.01-E0001','420.01-E0002']]},
+  {name:'SWBS scope',cols:[{h:'SWBS',w:12,t:'s'},{h:'In scope',w:12,t:'s'}],rows:[['420.01','yes']]}]),'Integration Path - Definitions template.xlsx')}
 const CHECKS=[
  ['Setup','Open the app in Edge or Chrome on a PC that has never used it.','The setup screen asks "I\'m the owner" or "I\'m viewing". Nothing else shows.'],
  ['Setup','Owner → Start new → Download template. Open it in Excel.','Five tabs: Read me, Segments, SWBS, Tags, Racks and consoles, each with a header row and one example row.'],
@@ -1174,6 +1189,8 @@ const CHECKS=[
  ['Definitions','In a test copy of the definitions workbook, swap two columns in the Racks and consoles tab (or insert a column before them). Save and reopen.','The app still reads the right columns (it goes by header names). Put SWBS numbers in the "Rack or console tag" column: Settings → Data files warns that they look like SWBS numbers.'],
  ['Definitions','Definitions → Higher assemblies → open the list.','Higher assemblies only (no SWBS numbers), sorted by number, each shown as "number - description" ("(no description)" when the Tags tab has none).'],
  ['Definitions','In the Tags tab, type one higher assembly tag with an extra space or in lower case. Save and reopen.','Its description still shows: tags match regardless of spaces and letter case.'],
+ ['SWBS scope','In a test copy of the definitions workbook, add a "SWBS scope" tab (SWBS, In scope) and mark one SWBS "no". Save and reopen.','That SWBS and its tags leave the Dashboard, Lab Status and every count. Flags about its tags are gone, including cables ending on its tags that are not in the equipment list. Settings → Data files shows how many SWBS, tags and flags were left out.'],
+ ['SWBS scope','Change that SWBS back to "yes" (or delete its row). Save and reopen.','Its tags and flags come back. The history Log has a definitions "SWBS scope" row each time.'],
  ['History','Open the history file in Excel (read-only).','Tabs include Log, Def SWBS, Settings. The Log has a "created" row and a definitions "start list" row.'],
  ['Column setup','Settings → Data files → Equipment list → Connect, pick your equipment list.','The column setup shows guesses for Tag number, Tag name, SWBS and Status. Correct any that are wrong.'],
  ['Locations','In the equipment list column setup, pick your location column for "Location".','After the status words, the app lists every location with its tag count and asks which ones count. Tick the ones in scope.'],

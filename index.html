@@ -184,6 +184,8 @@ dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spaci
 @media (max-width:900px){.tree .tr{grid-template-columns:minmax(150px,1.6fr) minmax(110px,1fr) 60px}}
 
 .scopebar{margin:0 0 12px;padding:10px 14px}.scopebar .chip .mini{color:inherit;opacity:.8}
+
+.scopet tr.grp td{background:var(--faint,#f3f4f6);padding-top:8px}
 </style></head><body>
 <header>
   <div class="word serif">Integration Path</div><span class="rev" id="revL"></span>
@@ -206,7 +208,7 @@ dialog h3{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spaci
 <dialog id="helpDlg"><div class="hd"><b class="serif" style="font-size:19px">What can this do?</b><button class="btn sm x">Close</button></div><div class="bd"><dl>
  <dt>Files</dt><dd>The owner connects three live files: the definitions workbook (from the template), the equipment list and the cable list. Each time the owner opens the app it reads them and logs every change in the history file on SharePoint. Viewers only need the history file.</dd>
  <dt>Column setup</dt><dd>The app guesses which columns it needs and asks you to confirm once, including what each status word means and whether cable status is once per cable or once per end. A cable list with several tabs gets its own columns per tab. New words, tabs or changed headers are asked about, never guessed.</dd>
- <dt>SWBS scope</dt><dd>An optional "SWBS scope" tab in the definitions workbook (SWBS, In scope). Any SWBS marked no drops out: no flags, not counted. A SWBS not listed is in scope.</dd>
+ <dt>SWBS scope</dt><dd>Settings → SWBS scope lists every SWBS found in your files. Untick the ones that aren't yours: they drop out of every count and raise no flags. New SWBS start ticked.</dd>
  <dt>Locations</dt><dd>Map the equipment list's location column, then use Locations counted on the Dashboard to pick which locations are in scope. Every number follows those ticks. New locations aren't counted until you tick them.</dd>
  <dt>Rules of credit</dt><dd>Requested 0%. Received (in the lab) 20%, plus 80% × the share of the tag's cables done. Installed (powered up) or all cables done is 100%.</dd>
  <dt>Dates</dt><dd>Microsoft Project is the source of truth for dates. Where status is ahead of Project, the app proposes a date (TBC) for you to confirm in Project.</dd>
@@ -303,8 +305,8 @@ function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(
 }
 
 
-/* ===== Integration Path Rev 1.055 · core helpers ===== */
-const REV='Rev 1.055';
+/* ===== Integration Path Rev 1.06 · core helpers ===== */
+const REV='Rev 1.06';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -528,7 +530,7 @@ function parseDefs(wb){
   return {defs:d};
 }
 /* checks on the definitions that point at a likely entry slip (shown in setup and as definitions gaps) */
-function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);const has=new Set();const outT=t=>{const s=(d.tags[t]||{}).swbs||(eq&&eq[t]&&eq[t].swbs)||swFromTag(t);return !!(d.swOut&&s&&d.swOut[s])};
+function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);const has=new Set();const SO=(typeof H!=='undefined'&&H&&H.settings&&H.settings.swScope&&H.settings.swScope.out)||{};const outT=t=>{const s=(d.tags[t]||{}).swbs||(eq&&eq[t]&&eq[t].swbs)||swFromTag(t);return !!(s&&SO[s])};
   const ha=uniq(d.racks.map(r=>r[0]));const swLike=ha.filter(t=>/^\d{3}\.\d{2}$/.test(t)&&d.swbs[swbsKey(t)]);
   if(swLike.length)W.push(`Racks and consoles: ${both(swLike.length,ha.length)} higher assemblies look like SWBS numbers, not tags (e.g. ${swLike.slice(0,3).join(', ')}). Check the "Rack or console tag" column.`);
   const unk=uniq(d.racks.flat()).filter(t=>!known(t)&&!swLike.includes(t)&&!outT(t));
@@ -643,12 +645,12 @@ function buildModel(){
     else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')){const k=r.key+'|'+r.field[1];if(!m.ctl.has(k))m.ctl.set(k,[]);m.ctl.get(k).push([d,r.nu==='1'])}}
   m.since=H.log.length?H.log[0].t.slice(0,10):TODAY;
   // tags (only the locations ticked on the location switch count, when the location column is set up)
-  H.settings.scope=H.settings.scope||{locs:{}};const sOn=scopeOn(),SL=H.settings.scope.locs;m.scopeOn=sOn;D.swOut=D.swOut||{};m.outSwTags=0;
-  for(const e of Object.values(H.eq).sort((x,y)=>natural(x.tag,y.tag))){const esw=e.swbs||(D.tags[e.tag]||{}).swbs||swFromTag(e.tag);if(esw&&D.swOut[esw]){m.out.set(e.tag,'SWBS out of scope');m.outSwTags++;continue}
+  H.settings.scope=H.settings.scope||{locs:{}};const sOn=scopeOn(),SL=H.settings.scope.locs;m.scopeOn=sOn;const SWOUT=swScope().out;m.outSwTags=0;
+  for(const e of Object.values(H.eq).sort((x,y)=>natural(x.tag,y.tag))){const esw=e.swbs||(D.tags[e.tag]||{}).swbs||swFromTag(e.tag);if(esw&&SWOUT[esw]){m.out.set(e.tag,'SWBS out of scope');m.outSwTags++;continue}
     if(sOn&&!SL[e.loc||LOCBLANK]){m.out.set(e.tag,e.loc||LOCBLANK);continue}const dt=D.tags[e.tag]||{};const sw=e.swbs||dt.swbs||swFromTag(e.tag)||'';
     const t={tag:e.tag,name:dt.name||e.name||'',hasDef:!!(dt.name),swbs:sw,seg:segFor(sw),raw:e.st,st:stOvr[e.tag]||e.st,cab:[]};m.tags.set(e.tag,t);
     if(!m.swbs.has(sw))m.swbs.set(sw,{key:sw,name:(D.swbs[sw]||{}).name||'',owner:(D.swbs[sw]||{}).owner||'',seg:t.seg})}
-  for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k)&&!D.swOut[k])m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
+  for(const [k,v] of Object.entries(D.swbs))if(!m.swbs.has(k)&&!SWOUT[k])m.swbs.set(k,{key:k,name:v.name,owner:v.owner,seg:segFor(k),empty:true});
   // cables (ends remapped by overrides)
   for(const c of Object.values(H.cab)){const a=tagMap[c.a]||c.a,b=tagMap[c.b]||c.b;const x={...c,a,b,rawA:c.a,rawB:c.b};m.cab.set(c.id,x);
     [['A',a],['B',b]].forEach(([end,t])=>{const tt=m.tags.get(t);if(tt)tt.cab.push([c.id,end])})}
@@ -727,7 +729,22 @@ const lbl=(no,ds)=>`<span class="lbl" title="${esc(no+' - '+(ds||NODESC))}"><spa
 const LB={seg:k=>{const s=M.segs.find(x=>x.key===k);return lbl(k,s&&s.name)},sw:k=>lbl(swbsShow(k),(M.swbs.get(k)||{}).name||(H.defs.swbs[k]||{}).name),tag:t=>lbl(t,tName(t))};
 /* scope: is the location column set up, and what is counted */
 /* SWBS scope (definitions workbook): a tag under an out-of-scope SWBS drops out entirely, even one missing from the equipment list */
-const outSw=k=>!!(k&&H.defs.swOut&&H.defs.swOut[k]);
+/* SWBS scope lives in the app (Settings → SWBS scope): ticks saved in the history file. Unticked = out. New SWBS start ticked. */
+function swScope(){const sc=H.settings.swScope=H.settings.swScope||{out:{},seen:{},imported:false,init:false};sc.out=sc.out||{};sc.seen=sc.seen||{};
+  // one-time: answers from a Rev 1.055 "SWBS scope" tab become the starting ticks
+  if(!sc.imported&&H.defs.swOut&&Object.keys(H.defs.swOut).length&&SS.role==='owner'){Object.assign(sc.out,H.defs.swOut);sc.imported=true;histLog(H,'setting','app','SWBS scope','out of scope (from the workbook tab)','',Object.keys(sc.out).sort(natural).map(swbsShow).join(', '))}
+  return sc}
+const outSw=k=>!!(k&&swScope().out[k]);
+const swOfTag=t=>(H.eq[t]&&H.eq[t].swbs)||(H.defs.tags[t]||{}).swbs||swFromTag(t);
+/* every SWBS the app can find, with where it was found and what it covers */
+function swbsCatalog(){const D=H.defs,C=new Map();const add=(k,src)=>{if(!k)return null;let c=C.get(k);if(!c){c={key:k,from:new Set(),tags:0,cables:0};C.set(k,c)}c.from.add(src);return c};
+  Object.keys(D.swbs).forEach(k=>add(k,'SWBS tab'));
+  Object.entries(D.tags).forEach(([t,v])=>add(v.swbs||swFromTag(t),'Tags tab'));
+  D.racks.forEach(r=>r.forEach(t=>add(swOfTag(t),'Racks and consoles')));
+  Object.values(H.eq).forEach(e=>{const c=add(e.swbs||(D.tags[e.tag]||{}).swbs||swFromTag(e.tag),'equipment list');if(c)c.tags++});
+  Object.values(H.cab).forEach(cb=>{new Set([cb.a,cb.b].map(swOfTag).filter(Boolean)).forEach(k=>{const c=add(k,'cable list');if(c)c.cables++})});
+  const sc=swScope();if(!sc.init&&SS.role==='owner'){C.forEach((v,k)=>sc.seen[k]=true);sc.init=true}
+  return [...C.values()].sort((a,b)=>natural(a.key,b.key))}
 const isOutTag=t=>!!t&&(M.out.has(t)||(!H.eq[t]&&outSw((H.defs.tags[t]||{}).swbs||swFromTag(t))));
 const scopeOn=()=>{const m=H.settings.maps.eq;return !!(m&&m.cols&&m.cols.loc)};
 function scopeLocs(){const c={};for(const e of Object.values(H.eq)){const l=e.loc||LOCBLANK;c[l]=(c[l]||0)+1}return c}
@@ -917,13 +934,14 @@ function settings(){const own=OWNER();const f=H.settings.files;const b=H.setting
   const html=own?`<h3>Data files</h3><table class="fixed"><tbody>${KINDS.map(k=>`<tr><td style="width:150px"><b>${SRCNAME[k]}</b><div class="mini">${esc((f[k]||{}).name||'')}</div></td><td>${stTxt(k)}</td><td style="width:210px;text-align:right"><button class="btn sm" data-ch="${k}">${!SS.h[k]?'Connect…':SS.st[k]&&SS.st[k].s==='missing'?'Find file…':'Change…'}</button>${k!=='defs'&&H.settings.maps[k]?` <button class="btn sm" data-cs="${k}">Columns</button>`:''}</td></tr>`).join('')}
       <tr><td><b>History file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Written by this app. Open it read-only in Excel.</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr>
       <tr><td><b>Project export</b><div class="mini">${esc(H.prj?H.prj.name:'')}</div></td><td class="mini">${H.prj?'Loaded '+fmtT(H.prj.loaded):'Loaded in the Schedule Update tab'}</td><td></td></tr></tbody></table>
+    <h3>SWBS scope</h3><p class="mini" style="margin:0 0 8px">${scopeSummary()}</p><button class="btn sm" id="sScope">Review SWBS scope</button>
     <h3>Backups</h3><div class="ctrls"><label>Backup folder<span class="row"><span class="mini">${SS.h.dir?esc(SS.h.dir.name||'chosen'):'not chosen'}</span><button class="btn sm" id="bDir">${SS.h.dir?'Change…':'Choose…'}</button></span></label>
       <label>How often<select id="bFreq">${['daily','weekly','monthly'].map(x=>`<option ${b.freq===x?'selected':''}>${x}</option>`).join('')}</select></label><label>How many to keep<input type="number" id="bKeep" min="1" max="52" value="${b.keep}" style="width:80px"></label>
       <label>Last backup<span class="row"><span class="mini">${b.last?fmtDY(b.last):'none yet'}</span><button class="btn sm" id="bNow" ${SS.h.dir?'':'disabled'}>Back up now</button></span></label></div>
     <h3>Viewers see</h3><label class="chk"><input type="checkbox" checked disabled> Dashboard (always on: where viewers land)</label><label class="chk"><input type="checkbox" id="vtWeek" ${H.settings.viewerTabs.week?'checked':''}> This Week</label><label class="chk"><input type="checkbox" id="vtLab" ${H.settings.viewerTabs.lab?'checked':''}> Lab Status</label><label class="chk muted"><input type="checkbox" disabled> Schedule Update (owner only)</label><label class="chk muted"><input type="checkbox" disabled> Definitions (owner only)</label>
     <h3>Rules of credit</h3><label class="chk">Received equipment earns <input type="number" id="sRcv" min="0" max="100" step="5" value="${H.settings.recvPct}" style="width:80px"> %; its cables earn the rest. Installed (powered up) or all cables done is 100%.</label>
     <h3>Checks and help</h3><div class="row"><button class="btn sm" id="sChk">Download functionality checklist</button><button class="btn sm" id="sTpl">Download definitions template</button><button class="btn sm" id="sRe">Run setup again</button></div>`
-   :`<h3>Data file</h3><table class="fixed"><tbody><tr><td><b>Owner's history file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Read only · data as of ${fmtT(lastSync())}</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr></tbody></table><div class="row" style="margin-top:12px"><button class="btn sm" id="sRe">Run setup again</button></div>`;
+   :`<h3>Data file</h3><table class="fixed"><tbody><tr><td><b>Owner's history file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Read only · data as of ${fmtT(lastSync())}</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr></tbody></table><h3>SWBS scope</h3><p class="mini">${scopeSummary()}</p><div class="row" style="margin-top:12px"><button class="btn sm" id="sRe">Run setup again</button></div>`;
   modal('Settings',html,()=>{
     document.querySelectorAll('[data-ch]').forEach(x=>x.onclick=async()=>{closeModal();await connectFile(x.dataset.ch);settings()});
     document.querySelectorAll('[data-cs]').forEach(x=>x.onclick=async()=>{const k=x.dataset.cs;closeModal();try{const r=await readWb(SS.h[k]);const m=await columnSetup(k,r.wb,H.settings.maps[k]);if(m){H.settings.maps[k]=m;histLog(H,'setting','app',SRCNAME[k],'column setup','','changed');await syncOne(k,{interactive:true});buildModel();trackFlags();await saveHistory();refresh()}}catch(e){toast("Can't read the file: use Find file")}settings()});
@@ -939,7 +957,7 @@ function settings(){const own=OWNER();const f=H.settings.files;const b=H.setting
     $('vtWeek').onchange=async e=>{H.settings.viewerTabs.week=e.target.checked;histLog(H,'setting','app','Viewer tabs','This Week','',e.target.checked?'on':'off');await saveHistory()};
     $('vtLab').onchange=async e=>{H.settings.viewerTabs.lab=e.target.checked;histLog(H,'setting','app','Viewer tabs','Lab Status','',e.target.checked?'on':'off');await saveHistory()};
     $('sRcv').onchange=async e=>{const v=Math.max(0,Math.min(100,+e.target.value||0));H.settings.recvPct=v;histLog(H,'setting','app','Rules of credit','received %','',v);await saveHistory();refresh();toast(`Received now earns ${v}%`)};
-    $('sChk').onclick=exportChecklist;$('sTpl').onclick=exportTemplate;},true)}
+    $('sChk').onclick=exportChecklist;$('sTpl').onclick=exportTemplate;$('sScope').onclick=scopePanel;},true)}
 /* flag details: owner changes owner or overrides; viewer reads */
 function openFlag(k){const f=M.flags.find(x=>x.k===k);if(!f){closeModal();return}const o=H.ovr[k];const own=OWNER();
   const owners=uniq([...[...M.swbs.values()].map(s=>s.owner).filter(Boolean),'Cable list owner','Equipment list owner','Microsoft Project (you)']);
@@ -968,9 +986,38 @@ function runCheck(){const F=M.flags;const r=F.filter(f=>f.st==='open').length;to
   else modal('Check now',`<p class="note" style="margin-top:0">${F.length} flags: <span class="fb open">${IC.open} ${r} red</span> <span class="fb ov">${IC.ov} ${F.length-r} yellow</span>. Click one for details.</p>${F.map(flagRow).join('')||'<p class="ok-line">No flags.</p>'}`,b=>bindFlags(b))}
 
 /* extra lines under each data file in Settings: definitions warnings, cable tabs read, locations counted */
-function srcExtra(k){if(k==='defs'){const W=defsWarnings(H.defs,H.eq);const so=Object.keys(H.defs.swOut||{});const sc=so.length?`<div class="mini">SWBS scope: ${so.length} SWBS out of scope (${esc(so.sort(natural).map(swbsShow).join(', '))}) · ${M.outSwTags.toLocaleString()} tags and ${M.hiddenOut.toLocaleString()} flags left out.</div>`:'<div class="mini">SWBS scope: every SWBS in scope (add a "SWBS scope" tab to the workbook to leave some out).</div>';return sc+(W.length?W.map(w=>`<div class="warnline mini">⚠ ${esc(w)}</div>`).join(''):'')}
+function srcExtra(k){if(k==='defs'){const W=defsWarnings(H.defs,H.eq);const sc=Object.keys(H.defs.swOut||{}).length?'<div class="mini">This workbook still has a "SWBS scope" tab. Its answers were used once as your starting ticks; scope now lives in Settings → SWBS scope, so the tab can be deleted.</div>':'';return sc+(W.length?W.map(w=>`<div class="warnline mini">⚠ ${esc(w)}</div>`).join(''):'')}
   if(k==='cab'){const t=Object.keys(cabTabs(H.settings.maps.cab));return t.length?`<div class="mini">Reading ${t.length} tab${t.length>1?'s':''}: ${esc(t.join(', '))}</div>`:''}
   if(k==='eq'&&scopeOn()){const c=scopeLocs();const on=Object.keys(c).filter(l=>H.settings.scope.locs[l]);return `<div class="mini">Counting ${on.length} of ${Object.keys(c).length} locations (${esc(on.join(', ')||'none')}). Change on the Dashboard.</div>`}return ''}
+
+/* ===== SWBS scope: tick boxes in the app (owner); unticked SWBS drop out of counts and flags ===== */
+function scopeSummary(){const cat=swbsCatalog();const sc=swScope();const nOut=cat.filter(c=>sc.out[c.key]).length;const nNew=cat.filter(c=>!sc.seen[c.key]).length;
+  return `${both(cat.length-nOut,cat.length)} SWBS in scope · ${M.outSwTags.toLocaleString()} tags and ${M.hiddenOut.toLocaleString()} flags left out${nNew&&OWNER()?` · <b>${nNew} new SWBS found since your last review</b>`:''}`}
+function scopePanel(){const cat=swbsCatalog();const sc=swScope();const work={...sc.out};let q='';
+  const segOf=k=>{const p=k.slice(0,3);const s=M.segs.find(x=>(x.prefixes||[]).includes(p));return s?s.key:p};
+  const segName=g=>{const s=M.segs.find(x=>x.key===g);return s&&s.name?`${g} - ${s.name}`:g};
+  const groups=uniq(cat.map(c=>segOf(c.key))).sort(natural);
+  const warn=[];if(!Object.keys(H.eq).length)warn.push('Equipment list not linked: SWBS found only there are not listed yet.');if(!Object.keys(H.cab).length)warn.push('Cable list not linked: SWBS found only in cables (for example at the far end of a cable) are not listed yet.');
+  const draw=()=>{const vis=c=>!q||(swbsShow(c.key)+' '+((H.defs.swbs[c.key]||{}).name||'')).toLowerCase().includes(q);
+    const nIn=cat.filter(c=>!work[c.key]).length;
+    $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">Every SWBS found in your files. Untick the ones that aren't yours: their tags leave every count and screen, and raise no flags. A cable from one of your tags to an unticked one still counts for your tag. New SWBS start ticked.</p>
+     ${warn.map(w=>`<p class="warnline" style="margin:4px 0">⚠ ${esc(w)}</p>`).join('')}
+     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><input type="search" id="scQ" placeholder="Find a SWBS (number or name)" value="${esc(q)}" style="flex:1;min-width:200px"><button class="btn sm" id="scAll">Tick all</button><button class="btn sm" id="scNone">Untick all</button></div>
+     <p class="mini" style="margin:0 0 6px"><b>${both(nIn,cat.length)}</b> SWBS ticked (in scope)</p>
+     <div class="scroll" style="max-height:52vh"><table class="fixed scopet"><tbody>${groups.map(g=>{const rows=cat.filter(c=>segOf(c.key)===g&&vis(c));if(!rows.length)return '';const all=cat.filter(c=>segOf(c.key)===g);const on=all.filter(c=>!work[c.key]).length;
+       return `<tr class="grp"><td style="width:34px"><input type="checkbox" data-grp="${esc(g)}" ${on===all.length?'checked':''} data-mixed="${on>0&&on<all.length?1:0}" aria-label="Tick all of ${esc(segName(g))}"></td><td colspan="3"><b>${esc(segName(g))}</b> <span class="mini">${on} of ${all.length} ticked</span></td></tr>`+
+        rows.map(c=>`<tr><td><input type="checkbox" data-sw="${esc(c.key)}" ${work[c.key]?'':'checked'} aria-label="In scope: ${esc(swbsShow(c.key))}"></td><td>${LB.sw(c.key)}${!sc.seen[c.key]?' <span class="tbc">new</span>':''}</td><td style="width:26%" class="mini">${esc([...c.from].join(', '))}${c.from.size===1&&c.from.has('cable list')?' only':''}</td><td style="width:150px" class="mini n">${c.tags.toLocaleString()} tag${c.tags===1?'':'s'} · ${c.cables.toLocaleString()} cable${c.cables===1?'':'s'}</td></tr>`).join('')}).join('')||'<tr><td class="note">No SWBS match.</td></tr>'}</tbody></table></div>
+     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="scCancel">Cancel</button><button class="btn fill" id="scSave">Save</button></div>`;
+    document.querySelectorAll('#dlgBody [data-mixed="1"]').forEach(x=>x.indeterminate=true);
+    $('scQ').oninput=e=>{q=e.target.value.trim().toLowerCase();const pos=e.target.selectionStart;draw();$('scQ').focus();$('scQ').setSelectionRange(pos,pos)};
+    $('scAll').onclick=()=>{cat.filter(vis).forEach(c=>delete work[c.key]);draw()};$('scNone').onclick=()=>{cat.filter(vis).forEach(c=>work[c.key]=true);draw()};
+    document.querySelectorAll('#dlgBody [data-sw]').forEach(x=>x.onchange=()=>{if(x.checked)delete work[x.dataset.sw];else work[x.dataset.sw]=true;draw()});
+    document.querySelectorAll('#dlgBody [data-grp]').forEach(x=>x.onchange=()=>{cat.filter(c=>segOf(c.key)===x.dataset.grp).forEach(c=>{if(x.checked)delete work[c.key];else work[c.key]=true});draw()});
+    $('scCancel').onclick=()=>settings();
+    $('scSave').onclick=async()=>{const was=Object.keys(sc.out),now=Object.keys(work);const off=now.filter(k=>!sc.out[k]),on=was.filter(k=>!work[k]);
+      if(off.length)histLog(H,'setting','app','SWBS scope','unticked','',off.sort(natural).map(swbsShow).join(', '));if(on.length)histLog(H,'setting','app','SWBS scope','ticked','',on.sort(natural).map(swbsShow).join(', '));
+      sc.out=work;cat.forEach(c=>sc.seen[c.key]=true);buildModel();trackFlags();await saveHistory();renderShell();toast(off.length||on.length?`SWBS scope saved: ${off.length} unticked, ${on.length} ticked`:'SWBS scope reviewed');settings()}};
+  modal('SWBS scope','',()=>draw(),true)}
 /* ===== tabs ===== */
 const stackBar=(c,n,h)=>{const seg=(k,col,l)=>c[k]?`<span style="width:${c[k]/n*100}%;background:var(${col})" title="${l}: ${c[k]} of ${n} (${pct(c[k],n)}%)"></span>`:'';return `<div class="bar" ${h?`style="height:${h}px"`:''} role="img" aria-label="Installed ${c.INS}, received ${c.RCV}, requested ${c.REQ}, not started ${c.NS}">${seg('INS','--sIns','Installed')}${seg('RCV','--sRcv','Received')}${seg('REQ','--sReq','Requested')}${seg('NS','--sNS','Not started')}</div>`};
 const legend=()=>`<div class="legend"><span><i style="background:var(--sIns)"></i>Installed</span><span><i style="background:var(--sRcv)"></i>Received</span><span><i style="background:var(--sReq)"></i>Requested</span><span><i style="background:var(--sNS);outline:1px solid var(--line)"></i>Not started</span></div>`;
@@ -1176,12 +1223,11 @@ function exportMeeting(){const from=S.wFrom||add(TODAY,-7),to=S.wTo||TODAY;const
     {name:'Actions',cols:[{h:'Status',w:13,t:'s'},{h:'Issue',w:90,t:'s'},{h:'Owner',w:22,t:'s'},{h:'Fix at source',w:28,t:'s'},{h:'Open (weeks)',w:13,t:'n'},{h:'Override',w:50,t:'s'}],rows:[...F.map(f=>[f.st==='ov'?'Overridden':'Open',f.what,f.owner,fixAt[f.src],f.weeks,f.st==='ov'?`${H.ovr[f.k].label} (reason: ${H.ovr[f.k].reason})`:'']),...closed.map(x=>['Resolved',x.det,x.nu,'',0,''])]},
     {name:'Notes',cols:[{h:'Saved',w:17,t:'s'},{h:'Notes',w:100,t:'s'}],rows:H.notes.filter(n=>n.t.slice(0,10)>from&&n.t.slice(0,10)<=to).map(n=>[n.t,n.text])}]),`Integration Path - Meeting ${TODAY}.xlsx`)}
 function exportTemplate(){save(writeXlsx([
-  {name:'Read me',cols:[{h:'Integration Path - definitions workbook',w:110,t:'s'}],rows:[['Fill in the four tabs (the SWBS scope tab is optional: mark a SWBS "no" to leave it out). Row 2 on each tab is an example with made-up values: replace or delete it.'],['Numbers are matched on the number only; the app shows them as "number - description".'],['Keep this workbook in your own folder and edit it whenever something changes. The app reads it each time it opens, and the history file keeps every change.'],['Segments: one row per segment. "SWBS starting with" can list several, comma-separated (e.g. 460, 490).'],['SWBS: every SWBS, its description and the engineer who owns it (default owner of its flags).'],['Tags: every equipment tag, its description and its SWBS.'],['Racks and consoles: one row per piece of equipment inside a rack or console (its higher assembly).'],['Keep the tab names and the header row as they are.']]},
+  {name:'Read me',cols:[{h:'Integration Path - definitions workbook',w:110,t:'s'}],rows:[['Fill in the four tabs. Row 2 on each tab is an example with made-up values: replace or delete it.'],['Numbers are matched on the number only; the app shows them as "number - description".'],['Keep this workbook in your own folder and edit it whenever something changes. The app reads it each time it opens, and the history file keeps every change.'],['Segments: one row per segment. "SWBS starting with" can list several, comma-separated (e.g. 460, 490).'],['SWBS: every SWBS, its description and the engineer who owns it (default owner of its flags).'],['Tags: every equipment tag, its description and its SWBS.'],['Racks and consoles: one row per piece of equipment inside a rack or console (its higher assembly).'],['Keep the tab names and the header row as they are.']]},
   {name:'Segments',cols:[{h:'Segment number',w:16,t:'s'},{h:'Segment name',w:36,t:'s'},{h:'SWBS starting with',w:22,t:'s'}],rows:[['420','Example Segment','420']]},
   {name:'SWBS',cols:[{h:'SWBS',w:12,t:'s'},{h:'Description',w:40,t:'s'},{h:'Owner engineer',w:24,t:'s'}],rows:[['420.01','Example Sensor Suite','A. Example']]},
   {name:'Tags',cols:[{h:'Tag',w:18,t:'s'},{h:'Description',w:40,t:'s'},{h:'SWBS',w:12,t:'s'}],rows:[['420.01-E0001','Example Equipment Rack','420.01']]},
-  {name:'Racks and consoles',cols:[{h:'Rack or console tag',w:22,t:'s'},{h:'Equipment tag',w:22,t:'s'}],rows:[['420.01-E0001','420.01-E0002']]},
-  {name:'SWBS scope',cols:[{h:'SWBS',w:12,t:'s'},{h:'In scope',w:12,t:'s'}],rows:[['420.01','yes']]}]),'Integration Path - Definitions template.xlsx')}
+  {name:'Racks and consoles',cols:[{h:'Rack or console tag',w:22,t:'s'},{h:'Equipment tag',w:22,t:'s'}],rows:[['420.01-E0001','420.01-E0002']]}]),'Integration Path - Definitions template.xlsx')}
 const CHECKS=[
  ['Setup','Open the app in Edge or Chrome on a PC that has never used it.','The setup screen asks "I\'m the owner" or "I\'m viewing". Nothing else shows.'],
  ['Setup','Owner → Start new → Download template. Open it in Excel.','Five tabs: Read me, Segments, SWBS, Tags, Racks and consoles, each with a header row and one example row.'],
@@ -1189,8 +1235,9 @@ const CHECKS=[
  ['Definitions','In a test copy of the definitions workbook, swap two columns in the Racks and consoles tab (or insert a column before them). Save and reopen.','The app still reads the right columns (it goes by header names). Put SWBS numbers in the "Rack or console tag" column: Settings → Data files warns that they look like SWBS numbers.'],
  ['Definitions','Definitions → Higher assemblies → open the list.','Higher assemblies only (no SWBS numbers), sorted by number, each shown as "number - description" ("(no description)" when the Tags tab has none).'],
  ['Definitions','In the Tags tab, type one higher assembly tag with an extra space or in lower case. Save and reopen.','Its description still shows: tags match regardless of spaces and letter case.'],
- ['SWBS scope','In a test copy of the definitions workbook, add a "SWBS scope" tab (SWBS, In scope) and mark one SWBS "no". Save and reopen.','That SWBS and its tags leave the Dashboard, Lab Status and every count. Flags about its tags are gone, including cables ending on its tags that are not in the equipment list. Settings → Data files shows how many SWBS, tags and flags were left out.'],
- ['SWBS scope','Change that SWBS back to "yes" (or delete its row). Save and reopen.','Its tags and flags come back. The history Log has a definitions "SWBS scope" row each time.'],
+ ['SWBS scope','Settings → SWBS scope → Review SWBS scope.','Every SWBS from the definitions, equipment list and both ends of every cable, grouped by segment, each with where it was found and how many tags and cables it covers. A warning shows if a file is not linked.'],
+ ['SWBS scope','Untick one SWBS (or a whole segment with its group box) and press Save.','Its tags leave the Dashboard, Lab Status and every count; flags about them are gone, including cables ending on its tags that are not in the equipment list. Settings shows how many SWBS, tags and flags were left out. The Log has an "SWBS scope" row.'],
+ ['SWBS scope','Tick it again and Save. Then add a row with a new SWBS to a test copy of the equipment list, save, reopen.','Its tags and flags come back. The new SWBS starts ticked (counted) with a "new" label, and Settings says a new SWBS was found until you review it.'],
  ['History','Open the history file in Excel (read-only).','Tabs include Log, Def SWBS, Settings. The Log has a "created" row and a definitions "start list" row.'],
  ['Column setup','Settings → Data files → Equipment list → Connect, pick your equipment list.','The column setup shows guesses for Tag number, Tag name, SWBS and Status. Correct any that are wrong.'],
  ['Locations','In the equipment list column setup, pick your location column for "Location".','After the status words, the app lists every location with its tag count and asks which ones count. Tick the ones in scope.'],

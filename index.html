@@ -290,11 +290,11 @@ li.blk textarea{font:inherit;padding:6px 8px;border:1.5px solid var(--line);bord
  <dt>Files</dt><dd>The owner links the definitions workbook (from the template), the equipment list, the cable list and the Microsoft Project export (Excel or XML, recognised automatically). Each time the owner opens the app, or presses Sync now, it reads them and logs every change in the history file on SharePoint. Viewers only need the history file.</dd>
  <dt>To do (owner)</dt><dd>Four tiles (complete vs plan, open actions, next milestone, data freshness) that open what's behind them, and this cycle's checklist in two groups: Friday close-out and Monday meeting. What changed since the last close-out is one tap away.</dd>
  <dt>Dashboard</dt><dd>Scorecards that drill down segment → SWBS → tag, status as of any date, the Open only | Show all switch, an S-curve or burn-down for the selection, Compare groups (all the S-curves side by side) and Cable lookup (every cable at the tags you pick).</dd>
- <dt>Data Alignment</dt><dd>Every contradiction between the cable list, the equipment list and Project, worded as an action for the owner of the file that disagrees, with categories to hand each audience only their work. Copy for Teams or download Excel. By owner: the scorecard and repeat offenders.</dd>
- <dt>Schedule Update (owner)</dt><dd>Tasks where the equipment status is ahead of Project, and the updated Project file to import (same format as linked), with only the changed cells highlighted and a Date source column.</dd>
+ <dt>Data Alignment</dt><dd>Contradictions between the cable schedule and the equipment list that stop us proving installation, on in-scope equipment and cables only: a cable end not in the equipment list, a cable terminated at equipment not received, equipment installed with no cables pulled, equipment installed with cable ends still open. Each is worded as an action for the owner of the file that disagrees. Copy for Teams or download Excel. By owner: the scorecard and repeat offenders. Cable-list housekeeping (blank ends, same tag at both ends, one cable ID on several rows, terminated but not pulled) is in Settings → Source cross-check.</dd>
+ <dt>Schedule Update (owner)</dt><dd>Tasks where the equipment status is ahead of Project, and the updated Project file to import (same format as linked), with only the changed cells highlighted and a Date source column. Also Project's contradictions (Project ahead of the status, dates that can't be right, install tasks with no tag) and every install task with no work hours, listed to chase.</dd>
  <dt>Definitions (owner)</dt><dd>Higher assemblies or SWBS: pick several of one kind for one combined list.</dd>
  <dt>Presentations (owner)</dt><dd>Your decks for management and the team (Management and Team come built in), made from building blocks you pick, order and point at the whole team, each segment in turn, one segment or a SWBS. Export makes a PowerPoint file on this PC with real charts and tables, each numbered and captioned.</dd>
- <dt>Rules of credit</dt><dd>Received 20%, cables pulled 40%, cable ends terminated 40% (Settings). Installed (powered up) or all ends terminated is 100%. A step marked Not applicable drops out.</dd>
+ <dt>Rules of credit</dt><dd>Received 20%, cables pulled 40%, cable ends terminated 40% (Settings). Installed or all ends terminated is 100%. A step marked Not applicable drops out.</dd>
  <dt>Meeting packs</dt><dd>Pre-meeting pack (agenda plus each owner's actions) and post-meeting pack (minutes, actions, progress note, deadline), copied for Teams.</dd>
  <dt>Snapshots</dt><dd>The key numbers frozen once per cycle (close-out day to meeting). A missed cycle is rebuilt from the history the next time the app opens, and marked rebuilt.</dd>
  <dt>Source cross-check (Settings)</dt><dd>The equipment list against the cable tables, worked by the team in a spreadsheet; their explanations are loaded back and kept in the history file.</dd>
@@ -388,8 +388,8 @@ function writeXlsx(sheets){ // [{name, cols:[{h,w,t}], rows:[[]]}]  t: 'd' date(
 }
 
 
-/* ===== Integration Path Rev 1.07 · core helpers ===== */
-const REV='Rev 1.1';
+/* ===== Integration Path · core helpers ===== */
+const REV='Rev 1.11';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -476,7 +476,7 @@ const DEF_SETTINGS=()=>({recvPct:20,credit:{r:20,p:40,t:40},viewerTabs:{week:fal
   truth:{received:'eq',installed:'eq',pulled:'cab',terminated:'cab',dates:'prj',tags:'eq'},actRule:{},
   ownerNames:{cab:'Cable list owner',eq:'Equipment list owner',prj:'Scheduler (Microsoft Project)',defs:'Definitions workbook (you)'},
   pre:{progress:1,look:1,align:1,decide:1,notes:1},post:{minutes:1,actions:1,mgmt:1,next:1,closed:0,unanswered:0},deadline:{mode:'nodates',wd:2},
-  snapshot:1,cyc:{meet:'',done:{}},acks:{},xc:{on:{c1:1,c2:1,c3:1},lastRun:null}});
+  snapshot:1,cyc:{meet:'',done:{}},acks:{},xc:{on:{c1:1,c2:1,c3:1,c4:1,c5:1,c6:1,c7:1},lastRun:null}});
 function newHistory(){return {ver:2,created:nowStamp(),settings:DEF_SETTINGS(),
   log:[],eq:{},cab:{},defs:{segs:[],swbs:{},tags:{},racks:[]},prj:null,ovr:{},owners:{},flags:{},notes:[],snaps:[],xc:{}}}
 const J=v=>JSON.stringify(v);const P=(s,d)=>{try{return s?JSON.parse(s):d}catch(e){return d}};
@@ -504,7 +504,7 @@ function histBlob(H){
 /* merge saved settings over the defaults, so a history file from an older revision opens with every 1.1 setting in place */
 function mergeSettings(saved){const d=DEF_SETTINGS();const out=Object.assign(d,saved||{});
   for(const k of ['credit','viewer','backup','scope','rhythm','truth','ownerNames','pre','post','deadline','cyc','xc'])out[k]=Object.assign(DEF_SETTINGS()[k],(saved||{})[k]||{});
-  out.xc.on=Object.assign({c1:1,c2:1,c3:1},out.xc.on||{});out.scope.locs=out.scope.locs||{};out.cyc.done=out.cyc.done||{};out.acks=out.acks||{};out.actRule=out.actRule||{};
+  out.xc.on=Object.assign({c1:1,c2:1,c3:1,c4:1,c5:1,c6:1,c7:1},out.xc.on||{});out.scope.locs=out.scope.locs||{};out.cyc.done=out.cyc.done||{};out.acks=out.acks||{};out.actRule=out.actRule||{};
   // Rev 1 credit (received % + the rest × cables done) becomes the three-part rule, split evenly
   if(saved&&!saved.credit&&saved.recvPct!=null){const r=+saved.recvPct;out.credit={r,p:Math.round((100-r)/2),t:100-r-Math.round((100-r)/2)}}
   // Rev 1 viewer tabs: This Week / Lab Status are retired; Data Alignment takes This Week's place for viewers
@@ -531,6 +531,12 @@ async function histParse(buf){
   H.notes=rows('Notes').map(r=>({t:s(r[0]),text:s(r[1])}));
   return H;
 }
+/* Rev 1.11: rows sharing a cable ID (e.g. one row per core of a multi-core cable) are one cable, done only when every row is done.
+   A step is not applicable only when it is on every row; the latest date of a done step is kept. Ends come from the first row. */
+function mergeCab(m,r){m.nRows=(m.nRows||1)+1;const late=(x,y)=>x&&y?(x>y?x:y):(x||y||null);
+  for(const [d,na,dt] of [['dA','naA','tA'],['dB','naB','tB']]){const done=(m[d]||m[na])&&(r[d]||r[na]);m[na]=m[na]&&r[na];m[d]=done&&!m[na];m[dt]=m[d]?late(m[dt],r[dt]):null}
+  if(m.p!=null||r.p!=null){const done=(m.p||m.naP)&&(r.p||r.naP);m.naP=m.naP&&r.naP;m.p=!!(done&&!m.naP);m.tp=m.p?late(m.tp,r.tp):null}
+  if(!m.a&&r.a)m.a=r.a;if(!m.b&&r.b)m.b=r.b}
 /* ===== reading the source files: column setup (guess, then confirm once) and status words ===== */
 const FIELDS={
   eq:[{k:'tag',label:'Tag number',req:1,re:[/^tag ?(no\.?|number|#|id)?$/,/tag.*(no|num|#|id)/,/equip.*(tag|no|num)/,/^tag/]},
@@ -553,7 +559,7 @@ const FIELDS={
        {k:'work',label:'Work (hours, optional: used for the earned-hours S-curve)',req:0,re:[/^work$/,/^work\b/]},
        {k:'ms',label:'Milestone (optional: Yes/No; zero-length tasks count as milestones anyway)',req:0,re:[/milestone/]}]};
 const SRCNAME={defs:'Definitions workbook',eq:'Equipment list',cab:'Cable list',prj:'Project export'};
-const EQST=[['NS','Not started'],['REQ','Requested'],['RCV','Received (in the lab)'],['INS','Installed (powered up)'],['IGN','Not tracked (leave out)']];
+const EQST=[['NS','Not started'],['REQ','Requested'],['RCV','Received (in the lab)'],['INS','Installed'],['IGN','Not tracked (leave out)']];
 const EQRANK={NS:0,REQ:1,RCV:2,INS:3};const EQNAME=Object.fromEntries(EQST);
 const lc=v=>cellStr(v).toLowerCase();
 const isBlankRow=r=>!r||!r.some(v=>v!=null&&v!=='');
@@ -604,8 +610,9 @@ function parseSource(kind,wb,map){
         let P=null;if(t.ix.pulled!=null)P=w('pulled');
         let rec;if(map.mode==='end'){const A=w('statusA'),B=w('statusB');rec={id,a,b,dA:A.d,dB:B.d,naA:A.na,naB:B.na,tA:A.d?A.date:null,tB:B.d?B.date:null,raw:A.raw+' / '+B.raw}}
         else{const S=w('status');rec={id,a,b,dA:S.d,dB:S.d,naA:S.na,naB:S.na,tA:S.d?S.date:null,tB:S.d?S.date:null,raw:S.raw}}
-        rec.p=P?P.d:null;rec.naP=P?P.na:false;rec.tp=P&&P.d?P.date:null;rec.tab=t.sheet;rows++;if(recs[id]){dup++;dupIds.add(id)}else recs[id]=rec}}
-    return {recs,unknown:[...unknown],newTabs:r.newTabs,dup,dupIds:[...dupIds].sort(natural),rows}}
+        rec.p=P?P.d:null;rec.naP=P?P.na:false;rec.tp=P&&P.d?P.date:null;rec.tab=t.sheet;rows++;if(recs[id]){dup++;dupIds.add(id);mergeCab(recs[id],rec)}else{rec.nRows=1;recs[id]=rec}}}
+    const dupN={};for(const id of dupIds)dupN[id]=recs[id].nRows;
+    return {recs,unknown:[...unknown],newTabs:r.newTabs,dup,dupIds:[...dupIds].sort(natural),dupN,rows}}
   const {grid,ix}=r;const body=rowsOf(grid,map.hdr);const g=(row,k)=>ix[k]==null?null:row[ix[k]];
   if(kind==='eq'){const locs={},ign=[];for(const {row} of body){const tag=tagKey(g(row,'tag'));if(!tag)continue;const raw=valTok(g(row,'status'));
       if(!(raw in words))unknown.add(raw);const st=words[raw];if(st==='IGN'){ign.push(tag);continue}
@@ -652,7 +659,7 @@ function defsWarnings(d,eq){const W=[];const known=t=>d.tags[t]||(eq&&eq[t]);con
 /* words: what each status value means (one table for all the columns and tabs it came from) */
 function wordsDialog(kind,m,cnt,back,done){
   const W=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);W.forEach(w=>{if(!(w in m.words))m.words[w]=kind==='eq'?guessEqWord(w):guessCabWord(w)});const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
-  $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">${kind==='eq'?'Say what each status word means. Installed means powered up.':'Say which values mean pulled or terminated (Done). Not applicable takes only that step out of the count for that cable (e.g. pulled by others). "(a date)" stands for any date in the cell; the date itself is kept as the day it was done.'} New values that appear later are asked about once, never guessed.</p>
+  $('dlgBody').innerHTML=`<p class="note" style="margin-top:0">${kind==='eq'?'Say what each status word means.':'Say which values mean pulled or terminated (Done). Not applicable takes only that step out of the count for that cable (e.g. pulled by others). "(a date)" stands for any date in the cell; the date itself is kept as the day it was done.'} New values that appear later are asked about once, never guessed.</p>
    <div class="scroll" style="max-height:52vh"><table class="fixed"><thead><tr><th>Value in the list</th><th style="width:130px" class="n">Cells</th><th style="width:40%">Means</th></tr></thead><tbody>${W.map(w=>`<tr><td>${w?esc(w):'<span class="muted">(blank)</span>'}</td><td class="n">${both(cnt[w],tot)}</td><td>${kind==='eq'?`<select data-w="${esc(w)}">${EQST.map(([k,l])=>`<option value="${k}" ${m.words[w]===k?'selected':''}>${l}</option>`).join('')}</select>`:cabWsel(w,m)}</td></tr>`).join('')}</tbody></table></div>
    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="csBack">Back</button><button class="btn fill" id="csOk">Confirm</button></div>`;
   document.querySelectorAll('#dlgBody select[data-w]').forEach(s=>s.onchange=()=>{m.words[s.dataset.w]=kind==='eq'?s.value:cabWset(s.value)});
@@ -752,10 +759,15 @@ const OWNK=['cab','eq','prj','defs'];
 const FILEK={cab:'Cable list',eq:'Equipment list',prj:'Microsoft Project',defs:'Definitions workbook'};
 const ownerName=k=>((H&&H.settings.ownerNames)||{})[k]||{cab:'Cable list owner',eq:'Equipment list owner',prj:'Scheduler (Microsoft Project)',defs:'Definitions workbook (you)'}[k]||k;
 /* categories: one plain question per kind of mismatch */
-const CATS={miss:'Cable end not in the equipment list',blank:'Cable end left blank',same:'Same tag at both ends',dup:'Duplicate cable',cnr:'Cable pulled or terminated, equipment not received',
+const CATS={miss:'Cable end not in the equipment list',blank:'Cable end left blank',same:'Same tag at both ends',dup:'Duplicate cable',cnr:'Cable terminated, equipment not received',
   tnp:'Terminated but not pulled',bw:'Status went backwards',inp:'Equipment installed, no cables pulled',io:'Equipment installed, cables still open',
   pa:'Project ahead of status',pd:"Project date doesn't make sense",po:'Project task with no tag',nw:'No Work hours'};
 const CATORDER=Object.keys(CATS);
+/* Rev 1.11: Data Alignment raises only what disproves or blocks proving installation; Project clashes live in Schedule Update */
+const ALIGNK=['miss','cnr','inp','io'],SCHEDK=['pa','pd','po'];
+const alignFlags=()=>M.flags.filter(f=>f.area==='align'),schedFlags=()=>M.flags.filter(f=>f.area==='sched');
+/* in scope: a SWBS that is ours (on the definitions SWBS or SWBS scope tab, or in the equipment list) and not unticked */
+const inScopeSw=sw=>!!sw&&!outSw(sw)&&!!((H.defs.swbs||{})[sw]||(H.defs.swOut||{})[sw]||M.swbs.has(sw));
 function buildModel(){
   const m={ign:new Set(H.settings.eqIgn||[]),out:new Map(),tags:new Map(),segs:[],swbs:new Map(),cab:new Map(),tl:new Map(),ctl:new Map(),ptl:new Map(),lastEnd:new Map(),task:new Map(),tasks:[],flags:[],notes:{ready:[],open:[]},gaps:[],unsched:[],projOnly:[],milestones:[]};
   const D=H.defs;const ovr=H.ovr;
@@ -812,7 +824,7 @@ function cabCount(t,D=TODAY){let n=0,np=0,pulled=0,nt=0,term=0;for(const [id,end
     if(!c.naP){np++;if(cabPulled(c,D))pulled++}if(!endNA(c,end)){nt++;if(endDone(id,end,D))term++}}
   return {n,np,pulled,nt,term}}
 function cabShare(t,D){if(!t.cab.length)return null;const c=cabCount(t,D);return {done:c.term,total:c.nt,pulled:c.pulled,np:c.np,n:c.n}}
-/* rules of credit (Rev 1.1): received r% + pulled p% × share pulled + terminated t% × share terminated; installed (powered up) or all ends terminated 100%.
+/* rules of credit (Rev 1.1): received r% + pulled p% × share pulled + terminated t% × share terminated; installed or all ends terminated 100%.
    A step that is Not applicable for every cable drops out, and its weight is spread over the remaining steps. */
 function pctOf(t,D=TODAY){const s=stAt(t,D);if(s==='INS')return 100;if(s!=='RCV')return 0;const C=H.settings.credit;const c=cabCount(t,D);if(!c.n)return C.r;
   if(c.nt&&c.term===c.nt)return 100;const tot=C.r+(c.np?C.p:0)+(c.nt?C.t:0);if(!tot)return 0;
@@ -836,7 +848,7 @@ function computeDates(){
 const fixAt=FILEK;
 /* ===== Data Alignment: every contradiction, worded as an action for the owner of the file that disagrees ===== */
 /* source of truth decides who fixes it: the file holding the truth is assumed right; the other file's owner gets the action ("both fixes listed" gives both) */
-function computeFlags(){const F=[];let hid=0;const T=TODAY;const L=t=>labelTxt.tag(t);const ST=H.settings.truth||{};const rule=k=>(H.settings.actRule||{})[k]||'truth';
+function computeFlags(){const F=[];let hid=0;M.noHours=[];const T=TODAY;const L=t=>labelTxt.tag(t);const ST=H.settings.truth||{};const rule=k=>(H.settings.actRule||{})[k]||'truth';
   const rawSt=t=>(H.eq[t]||{}).st;const on=ownerName;
   const add=(o)=>F.push(o);
   /* two-file contradiction: fact owned by truth file; fixes for cab and eq */
@@ -846,26 +858,26 @@ function computeFlags(){const F=[];let hid=0;const T=TODAY;const L=t=>labelTxt.t
   const twoPrj=(kind,key,fact,fix,obs,base)=>{const truth=ST[fact]||'eq';const other=truth==='prj'?'eq':'prj';
     if(rule(kind)==='both'){add({...base,kind,k:key+'|prj',file:'prj',action:`${on('prj')}: ${fix.prj} (or the equipment list is updated)`,obs});add({...base,kind,k:key+'|eq',file:'eq',action:`${on('eq')}: ${fix.eq} (or Project is updated)`,obs});return}
     add({...base,kind,k:key,file:other,action:`${on(other)}: ${fix[other]}`,obs})};
-  const dupIds=((H.settings.files.cab||{}).dupIds)||[];
-  for(const id of dupIds){const c=H.cab[id];if(!c||(isOutTag(c.a)&&isOutTag(c.b))){hid++;continue}add({kind:'dup',k:`dup|${id}`,file:'cab',tag:H.eq[c.a]?c.a:c.b,action:`${on('cab')}: remove the duplicate ${id}.`,obs:`Cable ${id} is listed more than once in the cable list (the first row is used).`,rows:[['Cable list','Cable',id]],data:{cable:id}})}
+
+  /* rows sharing a cable ID are one (multi-core) cable; listed in the Source cross-check, not raised here */
   for(const c of Object.values(H.cab)){
-    if(!c.a||!c.b){const end=!c.a?'A':'B',oth=!c.a?c.b:c.a;if(oth&&isOutTag(oth)){hid++;continue}
-      add({kind:'blank',k:`be|${c.id}|${end}`,file:'cab',tag:H.eq[oth]?oth:null,action:`${on('cab')}: enter the tag at end ${end} of ${c.id}.`,obs:`Cable ${c.id} has no tag at end ${end} (the ${end==='A'?'From':'To'} cell is blank).`,rows:[['Cable list',`Cable ${c.id}, end ${end}`,'(blank)']],data:{cable:c.id,end}});}
-    if(c.a&&c.a===c.b){if(isOutTag(c.a)){hid++}else add({kind:'same',k:`st|${c.id}`,file:'cab',tag:H.eq[c.a]?c.a:null,action:`${on('cab')}: correct one end of ${c.id}.`,obs:`Cable ${c.id} has ${L(c.a)} at both ends.`,rows:[['Cable list','End A / End B',`${c.a} / ${c.b}`]],data:{cable:c.id}});continue}
-    const ends=[['A',c.a,c.dA,c.naA],['B',c.b,c.dB,c.naB]];
+    if(!c.a||!c.b){/* a blank end is cable-list housekeeping (Source cross-check); the filled-in end still counts */}
+
+    /* same tag at both ends can be a real jumper: housekeeping only; its one end still counts */
+    const ends=[['A',c.a,c.dA,c.naA],['B',c.b,c.dB,c.naB]].filter((e,j)=>!(j===1&&c.a&&c.a===c.b));
     for(const [end,t,done,na] of ends){if(!t)continue;const e=H.eq[t];
       if(isOutTag(t)){if(!e)hid++;else if(M.out.get(t)==='SWBS out of scope'&&done&&EQRANK[e.st]<2)hid++;continue}
-      if(!e){const cl=closestTag(t);two('miss',`miss|${c.id}|${t}`,'tags',{cab:`correct end ${end} of ${c.id} (${t})${cl?' to '+cl:''}, or untick SWBS ${swbsShow(swFromTag(t)||'')} in Settings → SWBS scope if it isn't yours.`,eq:`add ${t} to the equipment list.`},
+      if(!e){const sw=swFromTag(t);if(!inScopeSw(sw)){hid++;continue}const cl=closestTag(t);two('miss',`miss|${c.id}|${t}`,'tags',{cab:`correct end ${end} of ${c.id} (${t})${cl?' to '+cl:''}, or untick SWBS ${swbsShow(swFromTag(t)||'')} in Settings → SWBS scope if it isn't yours.`,eq:`add ${t} to the equipment list.`},
         `${c.id} ends on ${t}, which is not in the equipment list.${cl?' Closest: '+L(cl)+'.':''}`,{tag:cl,rows:[['Cable list',`Cable ${c.id}, end ${end}`,t],['Equipment list','Closest tag',cl?L(cl):'(none)']],data:{cable:c.id,tag:t,closest:cl}});continue}
       if(done&&!na&&EQRANK[rawSt(t)]<2)two('cnr',`cnr|${c.id}|${t}`,'received',{cab:`set ${c.id} at ${t} back to not terminated.`,eq:`set ${t} to received.`},
         `${c.id} is terminated at ${L(t)}, but the equipment list has it as ${EQNAME[rawSt(t)].toLowerCase()}.`,{tag:t,rows:[['Cable list',`Cable ${c.id}, end ${end}`,'Terminated'],['Equipment list','Status',EQNAME[rawSt(t)]]],data:{cable:c.id,tag:t,end}});
-      else if(c.p===true&&!c.naP&&!done&&EQRANK[rawSt(t)]<2)two('cnr',`pnr|${c.id}|${t}`,'received',{cab:`set ${c.id} back to not pulled.`,eq:`set ${t} to received.`},
-        `${c.id} is marked pulled, but the equipment list has ${L(t)} as ${EQNAME[rawSt(t)].toLowerCase()}.`,{tag:t,rows:[['Cable list',`Cable ${c.id}`,'Pulled'],['Equipment list','Status',EQNAME[rawSt(t)]]],data:{cable:c.id,tag:t,end}});
-      const le=M.lastEnd.get(c.id+'|'+end);if(le&&le.old==='1'&&le.nu==='0'&&!done)add({kind:'bw',k:`bw|${c.id}|${end}`,file:'cab',tag:t,action:`${on('cab')}: confirm ${c.id} at ${t}, and restore Terminated if that was right.`,obs:`${c.id} went from Terminated to not terminated at ${L(t)} at the sync on ${fmtDY(le.d)}.`,rows:[['Cable list',`Cable ${c.id}, end ${end}`,'Terminated → not terminated']],data:{cable:c.id,end}})}
-    if(c.p===false&&!c.naP&&(c.dA||c.dB)){const t=c.dA?c.a:c.b;if(!isOutTag(t))add({kind:'tnp',k:`tnp|${c.id}`,file:'cab',tag:H.eq[t]?t:null,action:`${on('cab')}: mark ${c.id} as pulled, or clear its terminated status at ${t}.`,obs:`${c.id} is terminated at ${L(t)} but not marked as pulled.`,rows:[['Cable list',`Cable ${c.id}`,'Terminated, not pulled']],data:{cable:c.id}})}}
+
+
+      /* a step backwards shows in What changed on To do, not here */}
+    /* terminated but not pulled: housekeeping (the app counts a terminated cable as pulled) */}
   for(const t of M.tags.values()){if(t.raw!=='INS'||!t.cab.length)continue;const cc=cabCount(t,TODAY);
-    if(cc.np&&cc.pulled===0)two('inp',`inp|${t.tag}`,'installed',{cab:`update the ${cc.n} cable${cc.n===1?'':'s'} at ${t.tag} to their real status.`,eq:`confirm ${t.tag} is installed (powered up).`},`${L(t.tag)} is marked installed, but none of its ${cc.n} cable${cc.n===1?'':'s'} show as pulled.`,{tag:t.tag,rows:[['Equipment list','Status','Installed'],['Cable list','Cables pulled',`0 of ${cc.np}`]],data:{tag:t.tag}});
-    else if(cc.nt&&cc.term<cc.nt){const o=cc.nt-cc.term;two('io',`io|${t.tag}`,'installed',{cab:`update the ${o} open cable end${o===1?'':'s'} at ${t.tag}, or confirm ${o===1?'it is':'they are'} still to do.`,eq:`confirm ${t.tag} is powered up.`},`${L(t.tag)} is marked installed (powered up), but ${o} of its ${cc.nt} cable ends are not terminated.`,{tag:t.tag,rows:[['Equipment list','Status','Installed'],['Cable list','Ends terminated',`${cc.term} of ${cc.nt}`]],data:{tag:t.tag}})}}
+    if(cc.np&&cc.pulled===0)two('inp',`inp|${t.tag}`,'installed',{cab:`update the ${cc.n} cable${cc.n===1?'':'s'} at ${t.tag} to their real status.`,eq:`confirm ${t.tag} is installed.`},`${L(t.tag)} is marked installed, but none of its ${cc.n} cable${cc.n===1?'':'s'} show as pulled.`,{tag:t.tag,rows:[['Equipment list','Status','Installed'],['Cable list','Cables pulled',`0 of ${cc.np}`]],data:{tag:t.tag}});
+    else if(cc.nt&&cc.term<cc.nt){const o=cc.nt-cc.term;two('io',`io|${t.tag}`,'installed',{cab:`update the ${o} open cable end${o===1?'':'s'} at ${t.tag}, or confirm ${o===1?'it is':'they are'} still to do.`,eq:`confirm ${t.tag} is installed.`},`${L(t.tag)} is marked installed, but ${o} of its ${cc.nt} cable ends are not terminated.`,{tag:t.tag,rows:[['Equipment list','Status','Installed'],['Cable list','Ends terminated',`${cc.term} of ${cc.nt}`]],data:{tag:t.tag}})}}
   if(H.prj){const workMapped=!!(H.prj.map&&H.prj.map.cols&&H.prj.map.cols.work)||H.prj.fmt==='xml';
     for(const t of M.tags.values()){const k=M.task.get(t.tag);if(!k)continue;const rs=rawSt(t.tag);
       if((k.af&&rs!=='INS'&&t.pct<100)||(k.as&&EQRANK[rs]<2))twoPrj('pa',`pa|${t.tag}`,'installed',{prj:`remove the ${k.af?'actual finish':'actual start'} on "${k.name}", or confirm the equipment is ${k.af?'installed':'received'}.`,eq:`set ${t.tag} to ${k.af?'installed':'received'} if that's right.`},
@@ -874,10 +886,10 @@ function computeFlags(){const F=[];let hid=0;const T=TODAY;const L=t=>labelTxt.t
       if(k.af&&t.fsI&&k.af>t.fsI&&t.fsI>M.since)bad.push(`actual finish is after the app first saw it complete (${fmtDY(t.fsI)})`);
       if(k.as&&t.fsR&&k.as>t.fsR&&t.fsR>M.since)bad.push(`actual start is after the app first saw it received (${fmtDY(t.fsR)})`);
       if(bad.length)add({kind:'pd',k:`pd|${t.tag}`,file:'prj',tag:t.tag,action:`${on('prj')}: correct the dates of "${k.name}".`,obs:`Its ${bad.join('; ')}.`,rows:[['Microsoft Project','Actual start',k.as?fmtDY(k.as):'NA'],['Microsoft Project','Actual finish',k.af?fmtDY(k.af):'NA'],['App','Suggested dates',`${t.fsR?fmtDY(t.fsR):'—'} / ${t.fsI?fmtDY(t.fsI):'—'}`]],data:{tag:t.tag}});
-      if(workMapped&&!(k.work>0))add({kind:'nw',k:`nw|${t.tag}`,file:'prj',tag:t.tag,action:`${on('prj')}: add Work hours to "${k.name}".`,obs:`The task has no Work hours, so the earned-hours S-curve leaves it out.`,rows:[['Microsoft Project','Work','(none)']],data:{tag:t.tag}})}
+      if(workMapped&&!(k.work>0))M.noHours.push({tag:t.tag,name:k.name,row:k.row,uid:k.uid,id:k.id})}
     for(const p of M.projOnly){if(outSw(swFromTag(p.tagLike))){hid++;continue}add({kind:'po',k:`po|${p.tagLike}`,file:'prj',tag:null,swbs:swFromTag(p.tagLike),action:`${on('prj')}: check "${p.name}": fix the tag in its name, or ask for ${p.tagLike} to be added to the equipment list.`,obs:`No tag in the equipment list matches this task.`,rows:[['Microsoft Project',`Task (row ${p.row})`,p.name],['Equipment list','Tag','(not found)']],data:{name:p.name}})}}
   const age=H.settings.ageDays||14;const C=cycleInfo();
-  for(const f of F){const t=f.tag&&M.tags.get(f.tag);f.swbs=f.swbs||(t?t.swbs:'');f.seg=t?t.seg:(f.swbs?(M.swbs.get(f.swbs)||{}).seg||'?':'?');f.cat=CATS[f.kind];
+  for(const f of F){const t=f.tag&&M.tags.get(f.tag);f.swbs=f.swbs||(t?t.swbs:'');f.seg=t?t.seg:(f.swbs?(M.swbs.get(f.swbs)||{}).seg||'?':'?');f.cat=CATS[f.kind];f.area=SCHEDK.includes(f.kind)?'sched':'align';
     const fl=H.flags[f.k];f.first=fl&&!fl.closed?fl.first:TODAY;f.age=days(f.first,TODAY);f.weeks=Math.floor(f.age/7);f.st=H.ovr[f.k]?'ov':'open';f.recur=fl?(fl.recur||0)+(fl.closed?1:0):0;
     const o=H.owners[f.k];f.owner=OWNK.includes(o)?o:f.file;f.src=f.owner;f.what=`${f.action} — ${f.obs}`;f.isNew=f.first>C.prev;f.old=f.age>=age}
   M.hiddenOut=hid;M.flags=F.sort((a,b)=>(a.st===b.st?0:a.st==='open'?-1:1)||b.age-a.age||natural(a.k,b.k));
@@ -888,7 +900,7 @@ function computeGaps(){const g=[...defsWarnings(H.defs,H.eq)];for(const s of M.s
   M.gaps=uniq(g)}
 /* overrides: options per kind (after checking the lab); the action turns yellow until the file is corrected */
 function ovOpts(f){switch(f.kind){
-  case 'cnr':return f.k.startsWith('pnr')?[{id:'ok',label:'Checked in the lab: the cable is pulled; the equipment is on its way'}]:[{id:'rcv',label:'The equipment is received (checked in the lab)'},{id:'notdone',label:'The cable end is not done yet (checked in the lab)'}];
+  case 'cnr':return [{id:'rcv',label:'The equipment is received (checked in the lab)'},{id:'notdone',label:'The cable end is not done yet (checked in the lab)'}];
   case 'miss':return [{id:'map',label:'This cable end is tag',input:'tag',def:f.data.closest||''}];
   case 'pa':return [{id:'status',label:'The real status is',input:'status',def:'INS'}];
   case 'pd':return [{id:'ok',label:"Project's date is right (checked)"}];
@@ -921,6 +933,7 @@ function rollup(tags,D=TODAY){const cnt={NS:0,REQ:0,RCV:0,INS:0};let ps=0,np=0,p
 function eventsIn(a,b){const out=[];for(const r of H.log){if(r.ev!=='change')continue;const d=r.t.slice(0,10);if(!(d>a&&d<=b))continue;
   if(r.src==='equipment'&&r.field==='status'){if(M.out.has(r.key))continue;const t=M.tags.get(r.key);out.push({kind:'eq',tag:r.key,seg:t?t.seg:'?',from:r.old,to:r.nu,date:d})}
   else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')&&String(r.nu)==='1'){const c=M.cab.get(r.key);const tag=c?(r.field==='dA'?c.a:c.b):'';if(M.out.has(tag)||!M.tags.has(tag))continue;const t=M.tags.get(tag);out.push({kind:'cab',tag:r.key,end:tag,seg:t?t.seg:'?',date:d})}
+  else if(r.src==='cable'&&(r.field==='dA'||r.field==='dB')&&String(r.nu)==='0'&&String(r.old)==='1'){const c=M.cab.get(r.key);const tag=c?(r.field==='dA'?c.a:c.b):'';if(M.out.has(tag)||!M.tags.has(tag))continue;const t=M.tags.get(tag);out.push({kind:'untrm',tag:r.key,end:tag,seg:t?t.seg:'?',date:d})}
   else if(r.src==='cable'&&r.field==='p'&&String(r.nu)==='1'){const c=M.cab.get(r.key);if(!c)continue;const tag=M.tags.has(c.a)?c.a:M.tags.has(c.b)?c.b:null;if(!tag)continue;const t=M.tags.get(tag);out.push({kind:'pull',tag:r.key,end:tag,seg:t.seg,date:d})}}
   return out.sort((x,y)=>y.date.localeCompare(x.date))}
 /* ===== meeting rhythm: the cycle this week belongs to (Friday close-out, Monday meeting by default) ===== */
@@ -1100,7 +1113,7 @@ async function syncOne(kind,opts={}){
       if(!yes){srcState(kind,'swap',`Looks very different from the last sync (${added} added, ${removed} removed). Nothing was synced from this file.`);return false}SS.confirmSwap[kind]=true}
     if(fileChanged)histLog(H,'file swap','app',SRCNAME[kind],'file',H.settings.files[kind].name,r.name)}
   const n=applySource(kind,kind==='defs'?p.defs:p.recs,r.name);srcState(kind,'ok',`${n} change${n===1?'':'s'}`);
-  if(kind==='cab')Object.assign(H.settings.files.cab,{rows:p.rows||0,kept:Object.keys(p.recs).length,dupIds:p.dupIds||[]});
+  if(kind==='cab')Object.assign(H.settings.files.cab,{rows:p.rows||0,kept:Object.keys(p.recs).length,dupIds:p.dupIds||[],dupN:p.dupN||{}});
   return n}
 async function syncAll(interactive,opts={}){const res={};for(const k of KINDS)res[k]=await syncOne(k,{interactive});
   if(SS.h.prj)res.prj=await syncPrj({interactive});
@@ -1113,6 +1126,9 @@ function trackFlags(){const now=new Set(M.flags.map(f=>f.k));
   for(const f of M.flags){const r=H.flags[f.k];if(!r){H.flags[f.k]={first:TODAY,text:f.what,closed:null,recur:0,own:f.owner,tag:f.tag||''};continue}
     if(r.closed){r.recur=(r.recur||0)+1;r.closed=null;r.first=TODAY;histLog(H,'action back','app',f.k,'times back','',r.recur,f.what)}r.text=f.what;r.own=f.owner;r.tag=f.tag||r.tag||''}
   // an action that only left because its tag went out of scope is not resolved: it waits, unchanged
+  /* Rev 1.11: checks no longer raised (housekeeping now) and cable ends outside our scope are retired, not counted as resolved */
+  const RETIRED=['dup','be','st','pnr','bw','tnp','nw'];const retired=k=>{const p=k.split('|');return RETIRED.includes(p[0])||(p[0]==='miss'&&!inScopeSw(swFromTag(p[2])))};
+  for(const [k,r] of Object.entries(H.flags))if(!r.closed&&!now.has(k)&&retired(k)){r.closed=TODAY;r.retired=true;histLog(H,'flag retired','app',k,'reason','','no longer raised (Rev 1.11 scope)',r.text);delete H.ovr[k];delete H.owners[k]}
   for(const [k,r] of Object.entries(H.flags))if(!r.closed&&!now.has(k)&&!k.split('|').some(x=>isOutTag(x))&&!(r.tag&&isOutTag(r.tag))){r.closed=TODAY;histLog(H,'flag resolved','app',k,'days open',days(r.first||TODAY,TODAY),ownerName(r.own||''),r.text);delete H.ovr[k];delete H.owners[k]}
   buildModel()}
 /* save: the whole history file is rewritten (owner only) */
@@ -1138,7 +1154,7 @@ const ALLTABS=[['todo','To do'],['dash','Dashboard'],['align','Data Alignment'],
 /* every tab opens with its name and one line: what it shows, and why it's there */
 const PURPOSE={todo:"This week's key numbers and your Friday and Monday checklist, so you know what to do next and whether we're on track.",
   dash:"Progress from the whole lab down to each segment, SWBS and tag, against plan, so anyone can see how far along we are and where we're behind.",
-  align:'Contradictions between the cable list, the equipment list and Microsoft Project, worded as actions for each file owner, so everyone gets the fixes that are theirs to make.',
+  align:'Contradictions between the cable schedule and the equipment list that stop us proving installation, so each can be fixed by whoever owns the data.',
   sched:'Tasks where the equipment status is ahead of Microsoft Project, as a file to import, so Project is brought up to date at Friday close-out.',
   defs:'Segments, SWBS, and which racks and consoles each item sits in, so every list rolls up the same way.',
   pres:'Your PowerPoint decks for management and the team, built from the live numbers, so a status deck takes one click and everyone sees the same picture.'};
@@ -1248,7 +1264,7 @@ async function start(){
   $('gOpen').onclick=async()=>{if(!(await openApp(true)))toast("The browser didn't allow access. Press the button again and choose Allow.")};$('gRe').onclick=resetSetup}
 /* ===== Settings: one accordion section per subject, each with its name and what it's for ===== */
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const TRUTHF={received:'Received',installed:'Installed (powered up)',pulled:'Pulled',terminated:'Terminated',dates:'Dates',tags:'Which tags exist'};
+const TRUTHF={received:'Received',installed:'Installed',pulled:'Pulled',terminated:'Terminated',dates:'Dates',tags:'Which tags exist'};
 const RULEK={cnr:CATS.cnr,miss:CATS.miss,inp:CATS.inp,io:CATS.io,pa:CATS.pa};
 async function setSetting(label,field,val,after){histLog(H,'setting','app',label,field,'',typeof val==='object'?J(val):val);await saveHistory();if(after!==false){buildModel();renderShell()}}
 function settingsSection(id,name,desc,body,openSec){return `<details class="sset" data-sec="${id}" ${id===openSec?'open':''}><summary><b>${esc(name)}</b></summary><div class="sbody"><p class="purpose">${esc(desc)}</p>${body}</div></details>`}
@@ -1269,7 +1285,7 @@ function settings(openSec){const own=OWNER();const f=H.settings.files;const b=H.
   const html=[
    settingsSection('files','Data files','The files the app reads. You keep the definitions workbook; the equipment list, cable list and Project export are read only.',`<table class="fixed"><tbody>${[...KINDS,'prj'].map(k=>`<tr><td style="width:150px"><b>${SRCNAME[k]}</b><div class="mini">${esc(k==='prj'?(H.prj?H.prj.name:''):(f[k]||{}).name||'')}</div></td><td>${stTxt(k)}</td><td style="width:210px;text-align:right"><button class="btn sm" data-ch="${k}">${(k==='prj'?!SS.h.prj:!SS.h[k])?(k==='prj'?'Link…':'Connect…'):SS.st[k]&&SS.st[k].s==='missing'?'Find file…':'Change…'}</button>${k!=='defs'&&k!=='prj'&&H.settings.maps[k]?` <button class="btn sm" data-cs="${k}">Columns</button>`:''}${k==='prj'&&SS.prjSrc&&SS.prjSrc.fmt==='xlsx'?' <button class="btn sm" id="sPrjCols">Columns</button>':''}</td></tr>`).join('')}
       <tr><td><b>History file</b><div class="mini">${esc(SS.histName||'')}</div></td><td class="mini">Written by this app. Open it read-only in Excel.</td><td style="text-align:right"><button class="btn sm" id="sHistCh">Change…</button></td></tr></tbody></table><p class="mini">Project export: Excel (your saved export map, including Unique ID) or XML. The app recognises which from the file itself and reads it on every sync; columns are matched by header name.</p>`,openSec||'files'),
-   settingsSection('credit','Rules of credit','How each tag earns % complete, so progress reflects the work done: received, then cables pulled, then cable ends terminated.',`<div class="row"><label>Received <input type="number" id="cr" value="${C.r}" min="0" max="100" style="width:72px">%</label><label>Cables pulled <input type="number" id="cp" value="${C.p}" min="0" max="100" style="width:72px">%</label><label>Cable ends terminated <input type="number" id="ct" value="${C.t}" min="0" max="100" style="width:72px">%</label></div><p id="ctot" class="${tot===100?'mini':'warnline'}">Total ${tot}%${tot===100?'':' — must add up to 100% before it is used'}</p><p class="mini">Pulled and terminated count the share of the tag's cables done. A terminated cable counts as pulled. Installed (powered up) or all cable ends terminated is 100%. A step marked Not applicable drops out.</p><button class="btn sm fill" id="cSave" ${tot===100?'':'disabled'}>Use these</button>`,openSec),
+   settingsSection('credit','Rules of credit','How each tag earns % complete, so progress reflects the work done: received, then cables pulled, then cable ends terminated.',`<div class="row"><label>Received <input type="number" id="cr" value="${C.r}" min="0" max="100" style="width:72px">%</label><label>Cables pulled <input type="number" id="cp" value="${C.p}" min="0" max="100" style="width:72px">%</label><label>Cable ends terminated <input type="number" id="ct" value="${C.t}" min="0" max="100" style="width:72px">%</label></div><p id="ctot" class="${tot===100?'mini':'warnline'}">Total ${tot}%${tot===100?'':' — must add up to 100% before it is used'}</p><p class="mini">Pulled and terminated count the share of the tag's cables done. A terminated cable counts as pulled. Installed or all cable ends terminated is 100%. A step marked Not applicable drops out.</p><button class="btn sm fill" id="cSave" ${tot===100?'':'disabled'}>Use these</button>`,openSec),
    settingsSection('rhythm','Meeting rhythm','When the weekly cycle runs, so the checklist, snapshots, packs and deadlines follow the real dates.',`<div class="ctrls"><label>Meeting day<select id="rm">${DAYS.map((d,i)=>`<option value="${i}" ${+R.meet===i?'selected':''}>${d}</option>`).join('')}</select></label><label>Close-out day<select id="rc">${DAYS.map((d,i)=>`<option value="${i}" ${+R.close===i?'selected':''}>${d}</option>`).join('')}</select></label><label>How often<select id="rf"><option value="weekly" ${R.freq==='weekly'?'selected':''}>Weekly</option><option value="biweekly" ${R.freq==='biweekly'?'selected':''}>Every two weeks</option></select></label><label>Move the next meeting (holiday week)<input type="date" id="rmv" value="${esc(R.moved||'')}"></label></div><p class="mini">Next meeting ${fmtDY(cy.meet)} · close-out ${fmtDY(cy.close)}. Close-out day is when you update the schedule and the numbers; the snapshot window runs from close-out day to the meeting.</p>`,openSec),
    settingsSection('thresh','Look-ahead and age','How far ahead the look-ahead reaches, and when an open action is old enough to raise in the meeting.',`<div class="ctrls"><label>Look-ahead (weeks)<input type="number" id="la" min="1" max="8" value="${ST.lookahead/7}" style="width:72px"></label><label>Raise in the meeting after (weeks open)<input type="number" id="ag" min="1" max="8" value="${ST.ageDays/7}" style="width:72px"></label></div>`,openSec),
    settingsSection('truth','Source of truth and file owners','Which file is assumed right for each fact, and who owns each file, so every action goes to the person whose file disagrees.',`<table class="fixed"><tbody>${Object.entries(TRUTHF).map(([k,l])=>`<tr><td>${l}</td><td><select data-tr="${k}">${(k==='dates'?['prj','eq']:['eq','cab']).map(o=>`<option value="${o}" ${ST.truth[k]===o?'selected':''}>${FILEK[o]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><h4>File owners (shown on every action)</h4><table class="fixed"><tbody>${OWNK.map(o=>`<tr><td>${FILEK[o]}</td><td><input type="text" data-on="${o}" value="${esc(ownerName(o))}" style="width:100%"></td></tr>`).join('')}</tbody></table>`,openSec),
@@ -1403,7 +1419,7 @@ const INFO={
   backup:'<p><b>Back up now</b> writes a dated copy of the history file into your backup folder and removes the oldest beyond the number to keep.</p>'};
 const infoBtn=k=>`<button class="info" data-info="${k}" title="What does this do?" aria-label="What does this do?">ⓘ</button>`;
 /* how numbers are worked out */
-const HOW={pct:()=>{const C=H.settings.credit;return `<p>Each tag's % complete: requested or not started 0%; received ${C.r}% + ${C.p}% × share of its cables pulled + ${C.t}% × share of its cable ends terminated; installed (powered up) or all its cable ends terminated 100%. A terminated cable counts as pulled. A step marked Not applicable drops out, and its weight is spread over the remaining steps. Groups average their tags. Only tags in scope count.</p><p class="mini">Shares are set in Settings → Rules of credit.</p>`},
+const HOW={pct:()=>{const C=H.settings.credit;return `<p>Each tag's % complete: requested or not started 0%; received ${C.r}% + ${C.p}% × share of its cables pulled + ${C.t}% × share of its cable ends terminated; installed or all its cable ends terminated 100%. A terminated cable counts as pulled. A step marked Not applicable drops out, and its weight is spread over the remaining steps. Groups average their tags. Only tags in scope count.</p><p class="mini">Shares are set in Settings → Rules of credit.</p>`},
   plan:()=>`<p><b>Plan</b> is where Microsoft Project says the scheduled tags should be today: each Install task counts in a straight line from its start to its (baseline) finish. <b>Complete</b> is the % complete from the rules of credit, for the same tags. The gap is the difference in percentage points. Tags with no Project task are left out of the comparison.</p>`,
   actions:()=>`<p>Open actions come from the checks run on every sync: physical-sense checks on the cable list and contradictions between the cable list, the equipment list and Microsoft Project. An action closes only when the source file is corrected and the next sync shows it. "Past ${H.settings.ageDays/7} weeks" uses Settings → Look-ahead and age.</p>`,
   milestone:()=>`<p>Milestones are the zero-length tasks in the Project export, or tasks marked Yes in its Milestone column.</p>`,
@@ -1440,7 +1456,7 @@ const curveLegend=burn=>`<div class="legend"><span><i style="background:var(--ct
 /* ---------- TO DO (owner): where we are and what to do now ---------- */
 function planNow(tags){const sch=tags.filter(t=>M.task.get(t.tag));if(!H.prj||!sch.length)return null;const p=100*sch.reduce((s,t)=>s+planAt(M.task.get(t.tag),TODAY),0)/sch.length;const a=sch.reduce((s,t)=>s+t.pct,0)/sch.length;return {p,a,d:a-p,n:sch.length}}
 function nextMilestone(){return M.milestones.find(k=>k.finish>=TODAY)||null}
-function renderTodo(){const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const A=M.flags;const open=A.filter(f=>f.st==='open');const age=H.settings.ageDays/7;const old=open.filter(f=>f.old);
+function renderTodo(){const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const A=alignFlags();const open=A.filter(f=>f.st==='open');const age=H.settings.ageDays/7;const old=open.filter(f=>f.old);
   const ms=nextMilestone();const ls=lastSync();const C=cycleInfo();const cy=cyc();const done=k=>!!cy.done[k];
   const gp=pn?`plan ${Math.round(pn.p)}% · <b class="${pn.d<0?'down':'up'}">${Math.abs(Math.round(pn.d))} ${Math.abs(Math.round(pn.d))===1?'pt':'pts'} ${pn.d>=0?'ahead':'behind'}</b>`:'plan appears once a Project export is linked';
   const tiles=`<div class="grid glance">${tile({go:'curve',goLabel:'the Dashboard S-curve',label:'Complete vs plan',how:'plan',value:`${Math.round(r.pct)}%`,sub:`complete · ${gp}`})}${tile({go:'acts',goLabel:'Data Alignment',label:'Open actions',how:'actions',value:`${open.length}`,sub:`${both(old.length,open.length)} past ${age} week${age===1?'':'s'}`})}
@@ -1458,20 +1474,20 @@ function renderTodo(){const all=[...M.tags.values()];const r=rollup(all);const p
     step('post','Copy the post-meeting pack',`After the meeting on ${fmtDY(C.meet)}`,`<button class="btn sm" id="tPost">Copy</button>${infoBtn('post')}`,false)];
   const from=changedFrom();const ev=eventsIn(from,TODAY);
   const cnt=k=>ev.filter(e=>e.kind===k||(k==='ins'&&e.kind==='eq'&&e.to==='INS')||(k==='rcv'&&e.kind==='eq'&&e.to==='RCV')).length;
-  const groups=M.segs.map(g=>{const xs=ev.filter(x=>x.seg===g.key);if(!xs.length)return '';return `<h4 style="margin:10px 0 4px">${esc(labelTxt.seg(g.key))} <span class="mini">${xs.length}</span></h4><table class="fixed chg"><tbody>${xs.slice(0,120).map(x=>`<tr><td style="width:70px">${fmtD(x.date)}</td><td>${x.kind==='eq'?LB.tag(x.tag):`Cable ${esc(x.tag)} <span class="mini">at ${esc(x.end)}</span>`}</td><td style="width:38%">${x.kind==='eq'?`${statPill(x.from)} → ${statPill(x.to)}`:x.kind==='pull'?'<span class="pill p-RCV">Pulled</span>':'<span class="pill p-INS">End terminated</span>'}</td></tr>`).join('')}</tbody></table>`}).join('');
+  const groups=M.segs.map(g=>{const xs=ev.filter(x=>x.seg===g.key);if(!xs.length)return '';return `<h4 style="margin:10px 0 4px">${esc(labelTxt.seg(g.key))} <span class="mini">${xs.length}</span></h4><table class="fixed chg"><tbody>${xs.slice(0,120).map(x=>`<tr><td style="width:70px">${fmtD(x.date)}</td><td>${x.kind==='eq'?LB.tag(x.tag):`Cable ${esc(x.tag)} <span class="mini">at ${esc(x.end)}</span>`}</td><td style="width:38%">${x.kind==='eq'?`${statPill(x.from)} → ${statPill(x.to)}`:x.kind==='pull'?'<span class="pill p-RCV">Pulled</span>':x.kind==='untrm'?'<span class="pill p-NS">Termination taken back</span>':'<span class="pill p-INS">End terminated</span>'}</td></tr>`).join('')}</tbody></table>`}).join('');
   $('v-todo').innerHTML=`${tabHead('todo')}${tiles}
    <div class="card" style="margin-top:14px"><h3>This cycle <span class="mini" style="text-transform:none">meeting ${fmtDY(C.meet)} · close-out ${fmtDY(C.close)} · ${Math.max(0,days(TODAY,C.meet))} days to the meeting</span></h3>
     <div class="grid cyc"><div><h4 class="grp">Friday close-out · ${fmtDY(C.close)}</h4><ol class="steps">${fri.join('')}</ol></div><div><h4 class="grp">Monday meeting · ${fmtDY(C.meet)}</h4><ol class="steps">${mon.join('')}</ol></div></div>
     <p class="mini">Steps tick themselves off when the app sees them done; a step not done on its day stays highlighted. It resets each cycle.</p></div>
-   ${acc('changed',`What changed · ${fmtD(add(from,1))} – ${fmtD(TODAY)}`,`(${ev.length})`,'Every status change since the last close-out snapshot, by date and segment, so you can see what moved before the meeting.',`<p style="margin:0 0 6px"><b>${cnt('ins')}</b> installed · <b>${cnt('rcv')}</b> received · <b>${cnt('cab')}</b> cable ends terminated · <b>${cnt('pull')}</b> cables pulled</p>${groups||'<p class="note">Nothing changed in this period.</p>'}`)}`;
+   ${acc('changed',`What changed · ${fmtD(add(from,1))} – ${fmtD(TODAY)}`,`(${ev.length})`,'Every status change since the last close-out snapshot, by date and segment, so you can see what moved before the meeting, including anything taken back.',`<p style="margin:0 0 6px"><b>${cnt('ins')}</b> installed · <b>${cnt('rcv')}</b> received · <b>${cnt('cab')}</b> cable ends terminated · <b>${cnt('pull')}</b> cables pulled</p>${(()=>{const bi=ev.filter(e=>e.kind==='eq'&&e.from==='INS'&&e.to!=='INS').length,bt=cnt('untrm');return bi||bt?`<p class="down" style="margin:0 0 6px"><b>Taken back:</b> ${bi} installed · ${bt} cable ends terminated. Installation already counted has gone backwards; check whether it was a correction.</p>`:''})()}${groups||'<p class="note">Nothing changed in this period.</p>'}`)}`;
   const v=$('v-todo');v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));$('tPre').onclick=prePack;$('tPost').onclick=postPack;
   bindTiles(v,{curve:()=>go('dash',()=>{const c=$('dCurve');c&&c.scrollIntoView({block:'start'})}),acts:()=>{S.fStat='open';S.alignView='actions';go('align')},ms:()=>{const seg=M.segs.find(s=>ms&&ms.name.startsWith(s.key));S.dSegs.clear();S.path=seg?[seg.key]:[];go('dash')},fresh:()=>settings('files')});bindHow(v)}
 function bindHow(root){root.querySelectorAll('[data-how]').forEach(b=>b.onclick=e=>{e.stopPropagation();modal('How is this worked out?',HOW[b.dataset.how]())})}
 /* ---------- DASHBOARD: scorecards that drill down lab → segment → SWBS → tag ---------- */
 function weekMoves(tags){const set=new Set(tags.map(t=>t.tag));const ev=eventsIn(add(TODAY,-7),TODAY);let ins=0,rcv=0,cab=0;for(const e of ev){if(e.kind==='eq'&&set.has(e.tag)){if(e.to==='INS')ins++;else if(e.to==='RCV')rcv++}else if(e.kind==='cab'&&set.has(e.end))cab++}
   const p=[];if(ins)p.push(`+${ins} installed`);if(rcv)p.push(`+${rcv} received`);if(cab)p.push(`+${cab} cable ends`);return p.join(' · ')}
-function flagCounts(tags){const set=new Set(tags.map(t=>t.tag));const fl=M.flags.filter(f=>f.tag&&set.has(f.tag));return {red:fl.filter(f=>f.st==='open').length,yel:fl.filter(f=>f.st==='ov').length}}
-function noteCounts(tags){const set=new Set(tags.map(t=>t.tag));const r=M.notes.ready.filter(t=>set.has(t)).length,o=M.notes.open.filter(t=>set.has(t)).length;const p=[];if(r)p.push(`${r} ready for power-up`);if(o)p.push(`${o} powered up with cable ends open`);return p.join(' · ')}
+function flagCounts(tags){const set=new Set(tags.map(t=>t.tag));const fl=alignFlags().filter(f=>f.tag&&set.has(f.tag));return {red:fl.filter(f=>f.st==='open').length,yel:fl.filter(f=>f.st==='ov').length}}
+function noteCounts(tags){const set=new Set(tags.map(t=>t.tag));const r=M.notes.ready.filter(t=>set.has(t)).length,o=M.notes.open.filter(t=>set.has(t)).length;const p=[];if(r)p.push(`${r} with all cables done, not yet marked installed`);if(o)p.push(`${o} installed with cable ends open`);return p.join(' · ')}
 function scopeBar(){if(!scopeOn())return '';const c=scopeLocs();const SL=H.settings.scope.locs;const L=Object.keys(c).sort(natural);const tot=Object.values(c).reduce((a,b)=>a+b,0);
   const on=L.filter(l=>SL[l]);const n=on.reduce((a,l)=>a+c[l],0);
   return `<div class="card scopebar"><div class="row" style="justify-content:space-between;gap:8px"><b>Equipment scope</b><span class="mini">${both(n,tot)} tags in the equipment list are in scope</span></div>
@@ -1506,7 +1522,7 @@ function renderDash(){const D=S.asOf<M.since?M.since:S.asOf>TODAY?TODAY:S.asOf;c
   if(level==='tag'){const t=M.tags.get(pTag);const k=M.task.get(pTag);const cc=cabCount(t,D);const ends=t.cab.map(([id,end])=>[M.cab.get(id),end,pTag]).filter(x=>x[0]);const open=ends.filter(([c,end])=>!endIsDone(c,end,D));const shown=S.hideDone?open:ends;const fl=M.flags.filter(f=>f.tag===pTag);
     const stInfo=!ends.length?'<p class="note" style="margin:0">No cables found for this tag in the cable list.</p>':!open.length?'<p class="ok-line" style="margin:0">All cables done.</p>':'';
     body=`<div class="grid two"><div class="card"><h3>${esc(labelTxt.tag(pTag))}</h3><div class="row" style="align-items:baseline;gap:10px"><span class="big">${Math.round(pctOf(t,D))}%</span>${statPill(stAt(t,D))}${how('pct')}</div>
-      ${M.notes.ready.includes(pTag)?'<p class="qn">All cables done, ready for power-up.</p>':''}${t.st==='INS'&&open.length?`<p class="qn">Powered up, ${open.length} cable end${open.length===1?'':'s'} still open.</p>`:''}
+      ${M.notes.ready.includes(pTag)?'<p class="qn">All cables done, not yet marked installed.</p>':''}${t.st==='INS'&&open.length?`<p class="qn">Installed, ${open.length} cable end${open.length===1?'':'s'} still open.</p>`:''}
       <dl class="kv"><dt>SWBS</dt><dd>${LB.sw(t.swbs)}</dd><dt>Cables</dt><dd>${ends.length?`${both(cc.pulled,cc.np)} pulled · ${both(cc.term,cc.nt)} ends terminated`:'none in the cable list'}</dd><dt>Received</dt><dd>${dateTxt(t.rcv)}</dd><dt>Installed</dt><dd>${dateTxt(t.ins)}</dd><dt>Planned</dt><dd>${k?`${fmtDY(k.start)} – ${fmtDY(k.bfinish||k.finish)}`:'<span class="muted">Not yet in the schedule</span>'}</dd>${k&&k.work!=null?`<dt>Work</dt><dd>${k.work} h · ${Math.round(k.work*pctOf(t,D)/100)} h earned</dd>`:''}</dl>
       ${fl.length?`<h4>Actions</h4>${fl.map(flagRow).join('')}`:''}</div>
       <div class="card"><h3>Cables <span class="mini" style="text-transform:none">${open.length} open of ${ends.length}</span></h3>${ends.length?resBar(ends.length-open.length,ends.length,'cable ends'):''}${stInfo}${shown.length?cablesTable(shown,D):''}</div></div>`}
@@ -1520,7 +1536,7 @@ function renderDash(){const D=S.asOf<M.since?M.since:S.asOf>TODAY?TODAY:S.asOf;c
   const look=acc('look','Cable lookup',S.look.size?`· ${S.look.size} tag${S.look.size===1?'':'s'}`:'','Every cable at the equipment tags you pick, with each end\'s status, so you can answer "what\'s left on this equipment?" in one place.',lookupBody(D),S.look.size>0);
   const tbcN=scope.filter(t=>(t.rcv&&t.rcv.tbc)||(t.ins&&t.ins.tbc)).length;const uns=M.unsched.filter(x=>scope.some(t=>t.tag===x)).length;
   const ctrl=`<label class="srch">Status as of<input type="date" id="dAsOf" value="${D}" min="${M.since}" max="${TODAY}"></label><label class="srch">Sort<select id="dSort"><option value="num" ${S.sort!=='least'?'selected':''}>By number</option><option value="least" ${S.sort==='least'?'selected':''}>Least complete first</option></select></label><label class="srch">Find a tag<input type="search" id="dFind" list="tagList" placeholder="Number or name"></label>`;
-  if(S.compact){const pn=planNow(all);const open=M.flags.filter(f=>f.st==='open');const ms=nextMilestone();const ls=lastSync();
+  if(S.compact){const pn=planNow(all);const open=alignFlags().filter(f=>f.st==='open');const ms=nextMilestone();const ls=lastSync();
     $('v-dash').innerHTML=`${tabHead('dash')}<div class="grid glance">${tile({label:'Complete vs plan',value:`${Math.round(rollup(all).pct)}%`,sub:pn?`plan ${Math.round(pn.p)}% · ${Math.abs(Math.round(pn.d))} pts ${pn.d>=0?'ahead':'behind'}`:'complete'})}${tile({label:'Open actions',value:`${open.length}`,sub:'Data Alignment'})}${tile({label:'Next milestone',value:ms?`${days(TODAY,ms.finish)} days`:'—',sub:ms?esc(ms.name):'none ahead'})}${tile({label:'Data freshness',value:ls?fmtD(ls):'—',sub:`Synced ${fmtT(ls)}`})}</div>
      <div class="ctrls" style="margin-top:12px"><label class="srch" style="flex:1">Find a tag<input type="search" id="dFind" list="tagList" placeholder="Number or name"></label></div>
      ${S.path.length?`<div class="crumbs">${crumbs.join(' › ')}</div>${body}`:''}${curve}${acc('segs','Segments',`· ${segKeys.length}`,'Each segment\'s % complete, installed count and actions; tap one to drill down.',`${resBar(hidden,total,'segments')}<div class="grid scores">${units.map(card).join('')}</div>`)}${look}${compare}`}
@@ -1560,12 +1576,12 @@ function findTag(v0){const v=parseNum(v0);const t=M.tags.get(v)||[...M.tags.valu
 function filteredActs(A){return A.filter(a=>(!S.fCats.size||S.fCats.has(a.kind))&&(S.fOwner==='*'||a.owner===S.fOwner)&&(S.fStat==='*'||(S.fStat==='open'&&a.st==='open')||(S.fStat==='ov'&&a.st==='ov')||(S.fStat==='new'&&a.isNew)||(S.fStat==='old'&&a.st==='open'&&a.old)||(S.fStat==='back'&&a.recur>0))&&(!S.fq||(a.action+' '+a.obs).toLowerCase().includes(S.fq.toLowerCase())))}
 const actTable=F=>`<table border="1" cellpadding="4" style="border-collapse:collapse"><tr><th>Action owner</th><th>Action</th><th>Observation</th><th>Category</th></tr>${F.map(a=>`<tr><td>${esc(ownerName(a.owner))}</td><td>${esc(a.action)}</td><td>${esc(a.obs)}</td><td>${esc(a.cat)}</td></tr>`).join('')}</table>`;
 const actLines=F=>F.map(a=>`• ${a.action} — ${a.obs}`).join('\n');
-function renderAlign(){const own=OWNER();if(own)markDone('review');const A=M.flags;const byOwner=own&&S.alignView==='owner';
+function renderAlign(){const own=OWNER();if(own)markDone('review');const A=alignFlags();const byOwner=own&&S.alignView==='owner';
   const open=A.filter(a=>a.st==='open');const sub=own?`<div class="switch subtabs" role="tablist" aria-label="Data Alignment views"><button role="tab" data-av="actions" aria-pressed="${!byOwner}">Actions <span class="cnt">${open.length}</span></button><button role="tab" data-av="owner" aria-pressed="${byOwner}">By owner <span class="cnt">${OWNK.filter(o=>A.some(a=>a.owner===o)).length}</span></button></div>`:'';
   let body;
   if(byOwner)body=byOwnerHtml(A);
-  else{const F=filteredActs(A);const tot=A.length;const cats=CATORDER.filter(k=>A.some(a=>a.kind===k));const age=H.settings.ageDays/7;
-    body=`<p class="purpose">${esc('Every action, one line each: what to do, then what was seen. Pick categories to hand each audience only the work that applies to them.')}</p>
+  else{const F=filteredActs(A);const tot=A.length;const cats=ALIGNK.filter(k=>A.some(a=>a.kind===k));const age=H.settings.ageDays/7;
+    body=`<p class="purpose">${esc('Every action, one line each: what to do, then what was seen. Only two kinds are raised here: the cable schedule and the equipment list can\'t both be true, or something stops a tag being proven installed. Only in-scope equipment and cables are checked. Pick categories to hand each audience only the work that applies to them.')}</p>
      <div class="strip mini"><span><span class="fb open">${IC.open} ${open.length}</span> open (${pct(open.length,tot)}%)</span><span><span class="fb ov">${IC.ov} ${A.filter(a=>a.st==='ov').length}</span> overridden (${pct(A.filter(a=>a.st==='ov').length,tot)}%)</span><span>${both(A.filter(a=>a.isNew).length,tot)} new since the last meeting</span><span>${both(open.filter(a=>a.old).length,open.length)} open ${age}+ weeks</span>${M.hiddenOut?`<span>${M.hiddenOut.toLocaleString()} left out (out of scope)</span>`:''}</div>
      <div class="chips catchips" role="group" aria-label="Categories"><button class="chip ${S.fCats.size?'':'on'}" data-cat="*" aria-pressed="${!S.fCats.size}">All categories <span class="mini">${tot}</span></button>${cats.map(k=>{const n=A.filter(a=>a.kind===k).length;return `<button class="chip ${S.fCats.has(k)?'on':''}" data-cat="${k}" aria-pressed="${S.fCats.has(k)}">${esc(CATS[k])} <span class="mini">${n} · ${pct(n,tot)}%</span></button>`}).join('')}</div>
      <div class="ctrls"><label>Action owner<select id="aOwner"><option value="*">Everyone</option>${OWNK.map(o=>`<option value="${o}" ${S.fOwner===o?'selected':''}>${esc(ownerName(o))}</option>`).join('')}</select></label>
@@ -1573,7 +1589,7 @@ function renderAlign(){const own=OWNER();if(own)markDone('review');const A=M.fla
       <label style="flex:1;min-width:180px">Search<input type="search" id="aQ" value="${esc(S.fq)}" placeholder="Cable, tag or word"></label>
       <span class="row" style="gap:4px"><button class="btn" id="aCopy" ${F.length?'':'disabled'}>Copy for Teams</button>${infoBtn('copyacts')}<button class="btn" id="aXl" ${F.length?'':'disabled'}>Download Excel</button>${infoBtn('xlacts')}</span></div>
      <div class="card" style="padding:0"><table class="fixed atab"><thead><tr><th style="width:118px">Status</th><th>Action — observation</th><th style="width:210px">Action owner</th><th style="width:76px" class="n">Open</th></tr></thead><tbody>
-      ${F.map(a=>`<tr class="click" data-k="${esc(a.k)}" tabindex="0"><td>${badge(a.st)}${a.recur?`<div><span class="fb rec">↻ back ${a.recur}×</span></div>`:''}${a.isNew?'<div class="mini">new</div>':''}</td><td><b>${esc(a.action)}</b><div class="mini">— ${esc(a.obs)}</div><div class="mini catl">${esc(a.cat)}</div></td><td>${esc(ownerName(a.owner))}<div class="mini">Fix in: ${esc(FILEK[a.owner])}</div></td><td class="n ${a.old&&a.st==='open'?'down':''}">${a.age} d</td></tr>`).join('')||`<tr><td colspan="4" class="ok-line">${A.length?'Nothing matches these filters.':'No actions: the files agree.'}</td></tr>`}</tbody></table></div>
+      ${F.map(a=>`<tr class="click" data-k="${esc(a.k)}" tabindex="0"><td>${badge(a.st)}${a.recur?`<div><span class="fb rec">↻ back ${a.recur}×</span></div>`:''}${a.isNew?'<div class="mini">new</div>':''}</td><td><b>${esc(a.action)}</b><div class="mini">— ${esc(a.obs)}</div><div class="mini catl">${esc(a.cat)}</div></td><td>${esc(ownerName(a.owner))}<div class="mini">Fix in: ${esc(FILEK[a.owner])}</div></td><td class="n ${a.old&&a.st==='open'?'down':''}">${a.age} d</td></tr>`).join('')||`<tr><td colspan="4" class="ok-line">${A.length?'Nothing matches these filters.':'No actions: the cable schedule and the equipment list agree.'}</td></tr>`}</tbody></table></div>
      <p class="mini">Showing ${both(F.length,tot)} actions.${own?' Click an action to change its owner or override it after checking the lab.':''}</p>`}
   $('v-align').innerHTML=`${tabHead('align')}${sub}${body}`;const v=$('v-align');
   v.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{S.alignView=b.dataset.av;renderTab()});
@@ -1593,7 +1609,7 @@ function byOwnerHtml(A){const open=A.filter(a=>a.st==='open');const C=cycleInfo(
 function copyActions(F){modal('Copy for Teams',`<p style="margin-top:0">${F.length} action${F.length===1?'':'s'} (the current filter${S.fCats.size?`: ${[...S.fCats].map(k=>CATS[k]).join(', ')}`:''}).</p><div class="row"><button class="btn fill" id="cTab">Copy as a table</button><button class="btn" id="cLin">Copy as lines</button></div><p class="mini">A table stays a table when pasted into a Teams chat; lines read better for a short list.</p>`,()=>{
   $('cTab').onclick=()=>copyRich(actTable(F),actLines(F),'Actions table');$('cLin').onclick=()=>copyRich(`<p>${esc(actLines(F)).replace(/\n/g,'<br>')}</p>`,actLines(F),'Action lines')})}
 /* ---------- meeting packs ---------- */
-function prePack(){const A=M.flags;const open=A.filter(a=>a.st==='open');const C=cycleInfo();const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const P=H.settings.pre;const age=H.settings.ageDays/7;const ps=prevSnap();
+function prePack(){const A=alignFlags();const open=A.filter(a=>a.st==='open');const C=cycleInfo();const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const P=H.settings.pre;const age=H.settings.ageDays/7;const ps=prevSnap();
   const la=H.prj?all.filter(t=>{const k=M.task.get(t.tag);const f=k&&(k.bfinish||k.finish);return f&&f>=TODAY&&f<=add(TODAY,H.settings.lookahead)&&t.pct<100}):[];const blocked=la.filter(t=>EQRANK[t.st]<2);
   const draw=notes=>{const sec=[];
     if(P.progress)sec.push(['Progress since last week',`${Math.round(r.pct)}% complete${ps?` (was ${ps.data.pct}% at the ${fmtD(ps.cycle)} snapshot)`:''}${pn?`; plan ${Math.round(pn.p)}%, ${Math.abs(Math.round(pn.d))} pts ${pn.d>=0?'ahead':'behind'}`:''}; installed ${both(r.cnt.INS,r.n)}.`]);
@@ -1610,7 +1626,7 @@ function prePack(){const A=M.flags;const open=A.filter(a=>a.st==='open');const C
     $('pkCopy').onclick=async()=>{const notes=$('pkNotes')?$('pkNotes').value.trim():'';const d=draw(notes);if(notes&&notes!==last){H.notes.push({t:nowStamp(),text:notes});histLog(H,'note','app','','','','',notes.slice(0,200))}
       const cur=H.snaps.find(s=>s.cycle===C.meet);let refresh=H.settings.snapshot&&(C.inWindow||cur);if(refresh&&cur&&cur.how==='refreshed'&&lastSync()>cur.taken)refresh=await confirmBox('Replace the snapshot?',`<p>This cycle's snapshot was already refreshed (${fmtT(cur.taken)}). Replace it with the latest numbers?</p>`,'Replace');
       if(refresh)takeSnapshot('refreshed');await copyRich(d.html,d.text,'Pre-meeting pack');markDone('pre');await saveHistory();if(S.tab==='todo')renderTab()}},true)}
-function postPack(){const A=M.flags;const open=A.filter(a=>a.st==='open');const P=H.settings.post;const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const C=cycleInfo();const age=H.settings.ageDays/7;
+function postPack(){const A=alignFlags();const open=A.filter(a=>a.st==='open');const P=H.settings.post;const all=[...M.tags.values()];const r=rollup(all);const pn=planNow(all);const C=cycleInfo();const age=H.settings.ageDays/7;
   const mins=H.log.filter(x=>x.t.slice(0,10)>C.prev&&['override','override removed','owner'].includes(x.ev)).map(x=>{const f=M.flags.find(a=>a.k===x.key);const what=f?f.action:x.key;return x.ev==='override'?`Override agreed: ${what} — ${x.det}`:x.ev==='owner'?`Owner changed to ${x.nu}: ${what}`:`Override removed: ${what}`});
   const closedC=Object.entries(H.flags).filter(([k,f])=>f.closed&&f.closed>C.prev);
   const draw=absent=>{const sec=[];if(P.minutes)sec.push(['Minutes',mins.length?mins.map(x=>'• '+x).join('\n'):'No overrides or owner changes were agreed.']);
@@ -1636,13 +1652,24 @@ function renderSched(){const G=schedGroups();const n=G?M.tasks.filter(k=>k.tag).
   const linked=!!SS.h.prj;const canDl=!!(G&&SS.prjSrc);
   $('v-sched').innerHTML=`${tabHead('sched')}
    <div class="card"><div class="row"><button class="btn ${linked?'':'fill'}" id="pjLoad">${linked?'Change Project export…':'Link Project export…'}</button>${infoBtn('linkprj')}${G?`<button class="btn fill" id="pjDl" ${canDl?'':'disabled'}>Download updated file</button>${infoBtn('dlsched')}<span class="mini">${canDl?`${H.prj.fmt==='xml'?'XML':'Excel'} in, ${H.prj.fmt==='xml'?'XML':'Excel'} out`:'Link the Project export on this PC to download (the file layout is needed).'}</span>`:''}</div>
-   <p class="hint" style="margin-top:8px">% Complete from the rules of credit: received ${C.r}%, cables pulled ${C.p}%, cable ends terminated ${C.t}%; installed (powered up) or all ends terminated 100%. Above 0% gets an Actual Start, 100% an Actual Finish, only where Project has none. Dates: a date typed in the list is used as is (Typed); otherwise the day the app first saw the change (First seen), marked TBC. Project's dates are never changed; ones that don't make sense become Data Alignment actions.</p></div>
+   <p class="hint" style="margin-top:8px">% Complete from the rules of credit: received ${C.r}%, cables pulled ${C.p}%, cable ends terminated ${C.t}%; installed or all ends terminated 100%. Above 0% gets an Actual Start, 100% an Actual Finish, only where Project has none. Dates: a date typed in the list is used as is (Typed); otherwise the day the app first saw the change (First seen), marked TBC. Project's dates are never changed; ones that don't make sense become Data Alignment actions.</p></div>
    ${G?`<div class="card catch" style="margin-top:14px"><b>${both(G.ahead.length,n)}</b> tasks need updating in Project: the equipment status shows more progress than Project does.${G.ahead.length?' Check the proposals below, then download the updated file.':' Project is up to date with the equipment status.'}</div>
    <div class="grid kpis" style="margin-top:14px">${[['They agree',G.agree.length,n,'nothing to change'],['Project behind the equipment status',G.ahead.length,n,'needs updating'],['Project shows more than the equipment status',G.pa.length,n,'check Project'],['Not yet scheduled',G.unsched.length,M.tags.size,'tags with no Project task']].map(([a,v,of,s])=>`<div class="card kpi"><h3>${a}</h3><div class="v">${v}</div><div class="s">of ${of} (${pct(v,of)}%) · ${s}</div></div>`).join('')}</div>
    <div class="card" style="margin-top:14px"><h3>Proposals: Project behind the equipment status</h3><p class="purpose">The values the updated file will carry for each task, so you can check them before importing.</p>${G.ahead.length?`<div class="scroll"><table class="fixed"><thead><tr><th style="width:60px">ID</th><th>Task</th><th style="width:150px">Status now</th><th style="width:30%">Proposed</th><th style="width:110px">Date source</th></tr></thead><tbody>${G.ahead.map(x=>row(x,true)).join('')}</tbody></table></div>`:'<p class="ok-line">None.</p>'}</div>
-   <div class="grid two" style="margin-top:14px"><div class="card"><h3>Project shows more than the equipment status</h3><p class="purpose">Never changed automatically: check the lab, then fix the list or Project. Each is also a Data Alignment action.</p>${G.pa.length?`<div class="scroll" style="max-height:300px"><table class="fixed"><tbody>${G.pa.map(x=>row(x,false)).join('')}</tbody></table></div>`:'<p class="ok-line">None.</p>'}</div>
-    <div class="card"><h3>Not yet scheduled · in Project only</h3><p class="mini">${G.unsched.length} tags with no Project task (quiet list, not actions):</p><div class="scroll" style="max-height:160px">${G.unsched.map(t=>`<div class="mini">${LB.tag(t)}</div>`).join('')||'<span class="mini">None.</span>'}</div><p class="mini" style="margin-top:10px">${G.po.length} Project tasks with no matching tag (Data Alignment actions):</p>${G.po.map(p=>`<div class="mini">${esc(p.name)}</div>`).join('')||'<span class="mini">None.</span>'}</div></div>`:`<p class="note" style="margin-top:12px">Link the Microsoft Project export (Excel or XML) to compare it with the equipment status.</p>`}`;
-  $('pjLoad').onclick=loadProject;if($('pjDl'))$('pjDl').onclick=exportSched}
+   <div class="grid two" style="margin-top:14px"><div class="card"><h3>Project shows more than the equipment status</h3><p class="purpose">Never changed automatically: check the lab, then fix the list or Project. Each is also listed under Project contradictions below.</p>${G.pa.length?`<div class="scroll" style="max-height:300px"><table class="fixed"><tbody>${G.pa.map(x=>row(x,false)).join('')}</tbody></table></div>`:'<p class="ok-line">None.</p>'}</div>
+    <div class="card"><h3>Not yet scheduled · in Project only</h3><p class="mini">${G.unsched.length} tags with no Project task (quiet list, not actions):</p><div class="scroll" style="max-height:160px">${G.unsched.map(t=>`<div class="mini">${LB.tag(t)}</div>`).join('')||'<span class="mini">None.</span>'}</div><p class="mini" style="margin-top:10px">${G.po.length} Project tasks with no matching tag (listed under Project contradictions):</p>${G.po.map(p=>`<div class="mini">${esc(p.name)}</div>`).join('')||'<span class="mini">None.</span>'}</div></div>${schedChecks()}`:`<p class="note" style="margin-top:12px">Link the Microsoft Project export (Excel or XML) to compare it with the equipment status.</p>`}`;
+  $('pjLoad').onclick=loadProject;if($('pjDl'))$('pjDl').onclick=exportSched;const v=$('v-sched');
+  v.querySelectorAll('tr[data-k]').forEach(r=>{r.onclick=()=>openFlag(r.dataset.k);r.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();openFlag(r.dataset.k)}}});
+  if($('nhXl'))$('nhXl').onclick=()=>save(writeXlsx([{name:'No work hours',filter:true,cols:[{h:'Project ID',w:11,t:'s'},{h:'Task',w:60,t:'s'},{h:'Tag',w:16,t:'s'},{h:'Equipment',w:40,t:'s'}],rows:M.noHours.map(x=>[String(x.id||x.uid||x.row||''),x.name,x.tag,tName(x.tag)])}]),`Integration Path - Install tasks with no work hours ${TODAY}.xlsx`)}
+/* Rev 1.11: Project's contradictions (moved here from Data Alignment) and install tasks with no work hours, listed to chase */
+function schedChecks(){const A=schedFlags();const open=A.filter(a=>a.st==='open');const nInst=M.tasks.filter(k=>k.tag).length;const nh=M.noHours||[];
+  const workMapped=!!(H.prj&&((H.prj.map&&H.prj.map.cols&&H.prj.map.cols.work)||H.prj.fmt==='xml'));
+  return `<div class="card" style="margin-top:14px"><h3>Project contradictions <span class="cnt">${open.length} open</span></h3><p class="purpose">Where Microsoft Project disagrees with the status lists, or with itself: shows work the lists don't, has dates that can't be right, or has an install task the equipment list doesn't know. The lists are the source of truth and Project follows them, so each is fixed in Project. Click one to change its owner or override it with a reason.</p>
+   ${A.length?`<div class="scroll" style="max-height:420px"><table class="fixed atab"><thead><tr><th style="width:118px">Status</th><th>Action — observation</th><th style="width:190px">Action owner</th><th style="width:70px" class="n">Open</th></tr></thead><tbody>${A.map(a=>`<tr class="click" data-k="${esc(a.k)}" tabindex="0"><td>${badge(a.st)}</td><td><b>${esc(a.action)}</b><div class="mini">— ${esc(a.obs)}</div><div class="mini catl">${esc(a.cat)}</div></td><td>${esc(ownerName(a.owner))}</td><td class="n">${a.age} d</td></tr>`).join('')}</tbody></table></div>`:'<p class="ok-line">None: Project agrees with the status lists.</p>'}
+   <p class="mini">${both(open.length,A.length)} open · ${['pa','pd','po'].map(k=>`${CATS[k]}: ${A.filter(a=>a.kind===k).length}`).join(' · ')}</p></div>
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Install tasks with no work hours <span class="cnt">${workMapped?both(nh.length,nInst):'—'}</span></h3>${nh.length?'<button class="btn sm" id="nhXl">Download Excel</button>':''}</div>
+   <p class="purpose">Install tasks in Microsoft Project with no Work hours, listed by name so you can chase each one. Only the hours-weighted S-curve needs hours: a task with none adds nothing to it. Request and Receive tasks need no hours and are left out.</p>
+   ${!workMapped?'<p class="note">The Work column isn\'t set up for this Project export, so hours can\'t be checked. Change Project export… to map it.</p>':nh.length?`<div class="scroll" style="max-height:300px"><table class="fixed"><thead><tr><th style="width:90px">Project ID</th><th>Task</th><th style="width:40%">Equipment</th></tr></thead><tbody>${nh.slice().sort((a,b)=>natural(a.tag,b.tag)).map(x=>`<tr><td>${esc(String(x.id||x.uid||x.row||''))}</td><td>${esc(x.name)}</td><td>${LB.tag(x.tag)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="ok-line">Every install task has work hours.</p>'}</div>`}
 /* ---------- DEFINITIONS (owner): higher assemblies and SWBS kept separate ---------- */
 function haList(){const m=new Map();for(const [r,u] of H.defs.racks){if(!m.has(r))m.set(r,[]);m.get(r).push(u)}
   return [...m.entries()].sort((a,b)=>natural(a[0],b[0])).map(([tag,units])=>{const sw=t=>(M.tags.get(t)||{}).swbs||swOfTag(t);return {tag,units:uniq(units).sort(natural),swbs:uniq([sw(tag),...units.map(sw)].filter(Boolean)).sort(natural)}})}
@@ -1676,13 +1703,27 @@ const XCHK={
  c2:{t:'Equipment list items not found in the cable tables',owner:'cab',d:'Lists every tag inside your Equipment scope that does not appear in any cable table.',
    why:"If equipment is not in the cable list, the installers don't know what to cable up: there is no from and to for it. Either the cable list is missing entries, or the equipment genuinely needs no cables (a standalone item), which can be explained."},
  c3:{t:'Terminated before the equipment is ready',owner:'cab',d:"Lists cables marked terminated at an end whose equipment isn't received or installed yet, where that equipment is outside your scope.",
-   why:"You can't terminate onto equipment that isn't there, so one of the two statuses is probably wrong. Inside your scope the same contradiction is a Data Alignment action, so it isn't repeated here."}};
+   why:"You can't terminate onto equipment that isn't there, so one of the two statuses is probably wrong. Inside your scope the same contradiction is a Data Alignment action, so it isn't repeated here."},
+ /* Rev 1.11: cable-list housekeeping that doesn't stop proving installation, so it lives here, not in Data Alignment (in-scope cables only) */
+ c4:{t:'Cable end left blank',owner:'cab',d:'Lists cables with no tag at one end, where the other end is in scope.',
+   why:"The cable still counts toward the end that is filled in, so it doesn't stop proving installation, but the cable list should say where every cable goes."},
+ c5:{t:'Same tag at both ends',owner:'cab',d:'Lists cables whose From and To are the same in-scope tag.',
+   why:'It can be right (a jumper on the same unit), but it is often a typo for the other end; a quick question to the owner settles it.'},
+ c6:{t:'Cable ID on more than one row',owner:'cab',d:'Lists cable IDs that appear on several rows, with how many, where the cable touches in-scope equipment.',
+   why:'Rows sharing an ID count as one cable (for example one row per core of a multi-core cable), done only when every row is done. Listing them lets you confirm they are cores of one cable and not a typo.'},
+ c7:{t:'Terminated but not pulled',owner:'cab',d:'Lists in-scope cables marked terminated at an end but not marked pulled.',
+   why:"The app already counts a terminated cable as pulled, so progress is right; the cable list just doesn't say so."}};
 function outReason(t){const e=H.eq[t];if(!e)return M.ign.has(t)?'Not tracked':`not in the equipment list (SWBS ${swbsShow(swFromTag(t)||'')} unticked)`;const o=M.out.get(t);if(o==='SWBS out of scope')return `SWBS ${swbsShow(e.swbs)} unticked`;if(o==='Not tracked')return 'Not tracked';return `scope filter: ${o}`}
 function xcItems(){const I=[];const on=H.settings.xc.on;
   if(on.c1){const seen=new Map();Object.values(H.cab).forEach(c=>[c.a,c.b].forEach(t=>{if(t&&isOutTag(t)){if(!seen.has(t))seen.set(t,[]);seen.get(t).push(c.id)}}));
     [...seen].sort((a,b)=>natural(a[0],b[0])).forEach(([t,ids])=>I.push({k:'c1|'+t,check:'c1',item:t,detail:`${H.eq[t]&&H.eq[t].name?t+' - '+H.eq[t].name:t} is in ${ids.length} cable${ids.length===1?'':'s'} (${ids.slice(0,3).join(', ')}${ids.length>3?'…':''}) but is outside your scope: ${outReason(t)}.`}))}
   if(on.c2)[...M.tags.values()].filter(t=>!t.cab.length).forEach(t=>I.push({k:'c2|'+t.tag,check:'c2',item:t.tag,detail:`${labelTxt.tag(t.tag)} is in scope but in no cable table.`}));
   if(on.c3)Object.values(H.cab).forEach(c=>[['A',c.a,c.dA],['B',c.b,c.dB]].forEach(([end,t,done])=>{const e=t&&H.eq[t];if(!e||!isOutTag(t)||!done)return;if(EQRANK[e.st]<2)I.push({k:`c3|${c.id}|${end}`,check:'c3',item:c.id,detail:`${c.id} is terminated at ${t}${e.name?' - '+e.name:''}, which the equipment list has as ${EQNAME[e.st].toLowerCase()} (out of scope: ${outReason(t)}).`})}));
+  const inS=t=>t&&H.eq[t]&&!isOutTag(t);const tl=t=>`${t}${H.eq[t]&&H.eq[t].name?' - '+H.eq[t].name:''}`;
+  if(on.c4)Object.values(H.cab).forEach(c=>{if(c.a&&c.b)return;const oth=c.a||c.b,end=!c.a?'A':'B';if(oth&&!inS(oth))return;if(!oth)return;I.push({k:`c4|${c.id}|${end}`,check:'c4',item:c.id,detail:`${c.id} has no tag at end ${end} (the ${end==='A'?'From':'To'} cell is blank); the other end is ${tl(oth)}.`})});
+  if(on.c5)Object.values(H.cab).forEach(c=>{if(c.a&&c.a===c.b&&inS(c.a))I.push({k:`c5|${c.id}`,check:'c5',item:c.id,detail:`${c.id} has ${tl(c.a)} at both ends.`})});
+  if(on.c6){const F=H.settings.files.cab||{};(F.dupIds||[]).forEach(id=>{const c=H.cab[id];if(!c||!(inS(c.a)||inS(c.b)))return;const n=(F.dupN||{})[id];I.push({k:`c6|${id}`,check:'c6',item:id,detail:`${id} is on ${n?n+' rows':'more than one row'} of the cable list (${c.a||'?'} to ${c.b||'?'}); counted as one cable, done only when every row is done.`})})}
+  if(on.c7)Object.values(H.cab).forEach(c=>{if(c.p!==false||c.naP||!(c.dA||c.dB))return;const t=c.dA?c.a:c.b;if(!inS(t))return;I.push({k:`c7|${c.id}`,check:'c7',item:c.id,detail:`${c.id} is terminated at ${tl(t)} but not marked as pulled.`})});
   return I}
 function xcState(){const I=xcItems();const now=new Map(I.map(i=>[i.k,i]));const X=H.xc;
   return {I,now,open:I.filter(i=>!(X[i.k]&&X[i.k].exp)),expl:Object.values(X).filter(h=>h.exp&&!h.fixed),fixed:Object.values(X).filter(h=>h.fixed)}}
@@ -1749,6 +1790,8 @@ const CHECKS=[
  ['Column setup','Change something in column setup, then press Cancel (or Close).','"Leave column setup? Your choices are not saved…" with Keep editing and Leave without saving. Leaving changes nothing.'],
  ['Column setup','In the status values, set one value (e.g. "N/A" or "By others") to Not applicable. Confirm.','Settings → Data files shows rows read vs cables kept for the cable list. That step drops out of the count for those cables.'],
  ['Credit','Settings → Rules of credit: check 20 / 40 / 40. Try 30 / 40 40.','Use these is disabled until the three add up to 100%. A received tag earns 20% + 40% × pulled share + 40% × terminated share; installed or all ends terminated is 100%.'],
+ ['Labels','Look at status names in the Dashboard, Settings → Status words and the help.','The step is called just "Installed" everywhere, the same word as the equipment list.'],
+ ['To do','Make a terminated cable end go back to not terminated (or installed back to received) in the made-up files, Sync now, open What changed.','A red "Taken back" line counts installed and terminated taken back; the row shows "Termination taken back". No Data Alignment action is raised for it.'],
  ['Credit','Drill to a received tag with some cables pulled and some terminated.','Its % matches the rule; the ⓘ explains it. The tag\'s cables show Terminated, Pulled, Not pulled or Not applicable for its end.'],
  ['Dashboard','Drill segment → SWBS → tag. At SWBS level use the Open only | Show all switch.','With Open only, a banner says how many are completed and hidden (counts and %) with Show all. No banner when nothing is hidden.'],
  ['Dashboard','Open a tag with no cables, and one with every cable done.','"No cables found for this tag in the cable list" and "All cables done".'],
@@ -1761,20 +1804,24 @@ const CHECKS=[
  ['To do','Read This cycle.','Two groups: Friday close-out (sync, Schedule Update, snapshot) and Monday meeting (review actions, pre-meeting pack, post-meeting pack). Sync ticks itself on open.'],
  ['To do','Open the What changed accordion section.','The headline shows the date range since the last close-out snapshot and a count; inside, the dated list by segment.'],
  ['Snapshots','Don\'t open the app between close-out day and a meeting, then open it after.','A checklist line says the snapshot for that meeting uses that day\'s data (app wasn\'t opened on close-out day). The Log has a "snapshot … rebuilt" row.'],
- ['Data Alignment','Open Data Alignment → Actions.','Every action reads "Owner: do this. — what was seen", with a category. Category chips show counts and %.'],
+ ['Data Alignment','Open Data Alignment → Actions.','The line under the name reads "Contradictions between the cable schedule and the equipment list that stop us proving installation, so each can be fixed by whoever owns the data." Every action reads "Owner: do this. — what was seen", with a category. Chips show counts and %, and only these four can appear: Cable end not in the equipment list; Cable terminated, equipment not received; Equipment installed, no cables pulled; Equipment installed, cables still open.'],
+ ['Data Alignment','Find a cable pulled (not terminated) to equipment that isn\'t received yet, and a cable to a tag whose SWBS is in neither your definitions nor your equipment list.','Neither raises an action: crews can pull early, and equipment outside your scope is never flagged. A cable terminated at equipment that isn\'t received does raise one.'],
+ ['Data Alignment','In the made-up cable list, give one cable ID two rows: one terminated, one not. Sync now.','No duplicate action. The cable counts as one, not terminated until both rows are. Settings → Source cross-check lists it under "Cable ID on more than one row".'],
  ['Data Alignment','Pick one category chip, then Copy for Teams and Download Excel.','Only that category is copied/saved. The Excel file has Category and Action owner columns with filters, and its name names the category.'],
  ['Data Alignment','Click an action: change its owner; override it with a reason.','Owner change and override are logged; the action turns yellow. Remove override turns it red again.'],
  ['Data Alignment','Correct the source file so an action goes away, sync; then break it again, sync.','It closes (logged as resolved with days open), then comes back with "back 1×" and shows under By owner → Repeat offenders.'],
+ ['Data Alignment','Open a history file saved by Rev 1.1 that has open actions of the dropped kinds (blank end, duplicate, same tag, terminated not pulled, went backwards, no work hours). Sync now.','They close as "flag retired" in the Log, never as resolved, and no longer count anywhere.'],
  ['Data Alignment','By owner sub-tab.','Owner scorecard: open per file owner with %, average age, closed this cycle, against last cycle. Repeat offenders below.'],
  ['Source of truth','Settings → Source of truth: set Received to Cable list. Action owner: set "Both fixes listed" for one kind.','The affected actions now go to the other file\'s owner, or list both fixes.'],
  ['Meeting packs','To do → Copy the pre-meeting pack; then the post-meeting pack.','Agenda from the app\'s numbers plus each owner\'s actions; the post pack has minutes, actions, progress note and deadline. Paste both into Teams: tables stay tables.'],
  ['Schedule','Schedule Update → Link Project export… pick the Excel export.','The headline reads "N of M (p%) tasks need updating in Project: the equipment status shows more progress than Project does". Tiles say "Project behind the equipment status" and "Project shows more than the equipment status".'],
+ ['Schedule','Scroll down Schedule Update.','Project contradictions: Project ahead of the status, dates that can\'t be right, install tasks with no tag, each clickable to change owner or override. Then "Install tasks with no work hours" with a count and every task by name, and Download Excel to chase them. None of these appear in Data Alignment.'],
  ['Schedule','Download updated file. Open it in Excel.','Only the changed cells are highlighted. A Date source column says Typed or First seen. Out-of-scope tasks are unchanged. A Changes tab lists each change.'],
  ['Schedule','Change a date or a status in the made-up files, Sync now, download again.','The proposals and the file follow the change.'],
  ['Schedule','Link the same schedule as XML instead (Project: Save As XML).','Settings → Data files says "Project export (XML)". The same proposals; the download is XML with a Changes workbook.'],
  ['Info buttons','Press the ⓘ beside Sync now, Download updated file, Copy for Teams, Download Excel, the packs and the cross-check buttons.','Each says what it does, what comes out and what to do next.'],
  ['Sync now','Change a status in a test copy of a list, save, press Sync now.','The change shows straight away and is in the Log; no snapshot is taken by Sync now alone.'],
- ['Cross-check','Settings → Source cross-check → Run source cross-check.','A spreadsheet with Read me, Open now (grouped by owner, Explanation column) and History tabs.'],
+ ['Cross-check','Settings → Source cross-check → Run source cross-check.','Seven checks to tick, including the housekeeping ones: Cable end left blank, Same tag at both ends, Cable ID on more than one row, Terminated but not pulled. A spreadsheet with Read me, Open now (grouped by owner, Explanation column) and History tabs.'],
  ['Cross-check','Type an explanation in Open now, save, Load the team\'s spreadsheet.','The app lists it and asks to confirm; saved with the date in the Log. Run again: it moves to History. Delete it on History and load: it reopens.'],
  ['Definitions warnings','Settings → Definitions warnings → Review. Mark a rack tag as not in my scope.','It stops warning; it is listed as acknowledged with Undo.'],
  ['SWBS scope','Settings → SWBS scope: untick one SWBS, Save.','Its tags leave every count and raise no actions.'],
@@ -1908,8 +1955,8 @@ const PDATA={
   late(sc){return sc.tags.map(t=>{const k=M.task.get(t.tag);const f=k&&(k.bfinish||k.finish);return f&&f<TODAY&&t.pct<100?{t,late:days(f,TODAY)}:null}).filter(Boolean).sort((a,b)=>b.late-a.late||natural(a.t.tag,b.t.tag)).map(x=>[labelTxt.tag(x.t.tag),x.late])},
   planned(sc){const end=add(TODAY,6);return sc.tags.map(t=>{const k=M.task.get(t.tag);const f=k&&(k.bfinish||k.finish);return f&&f>=TODAY&&f<=end&&t.pct<100?{t,k,f}:null}).filter(Boolean).sort((a,b)=>a.f.localeCompare(b.f)||natural(a.t.tag,b.t.tag)).map(x=>[labelTxt.tag(x.t.tag),fmtD(x.k.start),fmtD(x.f),SHORT[x.t.st]||x.t.st,`${Math.round(x.t.pct)}%`])},
   milestones(){const all=[...M.tags.values()];return M.milestones.filter(k=>k.finish>=TODAY).slice(0,8).map(k=>{const seg=M.segs.find(s=>k.name.startsWith(s.key));const pn=planNow(seg?all.filter(t=>t.seg===seg.key):all);return [k.name,fmtDY(k.finish),days(TODAY,k.finish),pn?`${gapWords(pn.d)} (${seg?'segment '+seg.key:'whole team'})`:'—']})},
-  blockers(sc){return M.flags.filter(f=>f.st==='open'&&sc.fl(f)).sort((a,b)=>b.age-a.age).slice(0,8).map(f=>[f.action,ownerName(f.owner),ageWords(f.age)])},
-  disc(sc){return M.flags.filter(f=>f.st==='open'&&sc.fl(f)).sort((a,b)=>b.age-a.age||natural(a.k,b.k)).map(f=>[f.action,ownerName(f.owner),ageWords(f.age)])},
+  blockers(sc){return alignFlags().filter(f=>f.st==='open'&&sc.fl(f)).sort((a,b)=>b.age-a.age).slice(0,8).map(f=>[f.action,ownerName(f.owner),ageWords(f.age)])},
+  disc(sc){return alignFlags().filter(f=>f.st==='open'&&sc.fl(f)).sort((a,b)=>b.age-a.age||natural(a.k,b.k)).map(f=>[f.action,ownerName(f.owner),ageWords(f.age)])},
   changed(sc){const from=changedFrom();const ev=eventsIn(from,TODAY);const segs=sc.seg?[sc.seg]:presSegs();const tagSet=new Set(sc.tags.map(t=>t.tag));
     const cnt=(xs,k)=>xs.filter(e=>k==='ins'?e.kind==='eq'&&e.to==='INS':k==='rcv'?e.kind==='eq'&&e.to==='RCV':e.kind===k).length;
     const rows=segs.map(s=>{const xs=ev.filter(e=>e.seg===s&&(e.kind==='eq'?tagSet.has(e.tag):tagSet.has(e.end)));return [labelTxt.seg(s),cnt(xs,'ins'),cnt(xs,'rcv'),cnt(xs,'cab'),cnt(xs,'pull')]}).filter(r=>r.slice(1).some(v=>v>0));

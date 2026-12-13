@@ -1,12 +1,12 @@
-# Integration Path (Rev 1.14)
+# Integration Path (Rev 1.15)
 
-Lab installation status in one web page: a weekly To do, a Dashboard that drills down to every cable, Data Alignment actions that stop installation being proven, for each file owner, a Microsoft Project catch-up (Excel or XML), higher assembly / SWBS definitions and PowerPoint decks made from the live numbers.
+Lab installation status in one web page: a weekly To do, a Dashboard that drills down to every cable (with a Lab map of how the whole lab is interconnected), Data Alignment actions that stop installation being proven, for each file owner, a Microsoft Project catch-up (Excel or XML), higher assembly / SWBS definitions and PowerPoint decks made from the live numbers.
 
 **Privacy:** everything runs in this page. Your data stays in your own Excel files; nothing is uploaded or sent. The browser remembers only file locations and settings.
 
 ## Use
 1. Open the page in **Edge or Chrome**.
-2. **Owner:** "I'm the owner" → Start new → download the definitions template, connect the definitions workbook, equipment list (map a column such as Location as the Scope filter to choose which values count) and cable list (several tabs are fine: tick the ones to read) — any one to start, then create the history file in your OneDrive/SharePoint folder. Link the Microsoft Project export (Excel or XML) in Schedule Update. Optional: add a **Project key** tab to the definitions workbook (Project Unique ID, Tag, Step) to match tasks by Unique ID and get the requested, received and installed S-curves.
+2. **Owner:** "I'm the owner" → Start new → download the definitions template, connect the definitions workbook, equipment list (optional Location column: compared with the Project key in the lab cross-check; optional Part number column for the installation duration report) and cable list (several tabs are fine: tick the ones to read) — any one to start, then create the history file in your OneDrive/SharePoint folder. Link the Microsoft Project export (Excel or XML) in Schedule Update. Add a **Project key** tab to the definitions workbook (Project Unique ID, Tag, Step): it sets what is tracked (scope), matches tasks by Unique ID and gives the requested, received and installed S-curves.
 3. **Viewers:** give them the **viewer app** link only (the `viewer` repo). It has no owner option at all: they pick the owner's history file and everything is read-only. Keep the history file in its own OneDrive folder where only the owner can edit.
 4. Later visits: one "Allow access and open" click.
 5. Owner → Settings → **Download functionality checklist** to test every feature.

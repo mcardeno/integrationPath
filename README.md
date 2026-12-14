@@ -1,6 +1,6 @@
-# Integration Path (Rev 1.15)
+# Integration Path (Rev 1.16)
 
-Lab installation status in one web page: a weekly To do, a Dashboard that drills down to every cable (with a Lab map of how the whole lab is interconnected), Data Alignment actions that stop installation being proven, for each file owner, a Microsoft Project catch-up (Excel or XML), higher assembly / SWBS definitions and PowerPoint decks made from the live numbers.
+Lab installation status in one web page: a weekly To do, a Dashboard that leads with Priorities at a glance (what isn't installed yet: late, due soon, later) and Status at a glance (S-curves and scorecards that drill down to every cable, or a Lab map of how the whole lab is interconnected), Data Alignment actions that stop installation being proven, for each file owner, a Microsoft Project catch-up (Excel or XML), higher assembly / SWBS definitions and PowerPoint decks made from the live numbers.
 
 **Privacy:** everything runs in this page. Your data stays in your own Excel files; nothing is uploaded or sent. The browser remembers only file locations and settings.
 
